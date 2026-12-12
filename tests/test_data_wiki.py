@@ -56,7 +56,7 @@ def test_parse_infobox_and_quest_page():
 
 def test_objective_type_guessing():
     task, prev, _ = wiki.parse_quest_page("Checking", CHECKING)
-    assert prev == ["debut"] and task.map == "customs" and task.trader_reqs[0].value == 2
+    assert prev == [[("debut", "complete")]] and task.map == "customs" and task.trader_reqs[0].value == 2
     types = [(o.type, o.count, o.found_in_raid) for o in task.objectives]
     assert types == [
         ("findItem", 1, False),
@@ -67,6 +67,62 @@ def test_objective_type_guessing():
     ]
     assert wiki.guess_objective("Obtain the Folder", [])["type"] == "findQuestItem"
     assert wiki.guess_objective("Locate the bunker", ["customs"])["type"] == "visit"
+
+
+PUNISHER = (FX / "wiki_punisher.txt").read_text(encoding="utf-8")
+COLLECTOR = (FX / "wiki_collector.txt").read_text(encoding="utf-8")
+
+
+def test_previous_alternatives_and_factions():
+    assert wiki.parse_previous("[[A]]<br/>or<br/>[[B]]") == [[("a", "complete"), ("b", "complete")]]
+    assert wiki.parse_previous("[[A]]<br/>[[B]]") == [[("a", "complete")], [("b", "complete")]]
+    assert wiki.parse_previous("BEAR: Accept [[A]]<br/>USEC: Accept [[B]]") == [[("a", "active"), ("b", "active")]]
+    assert wiki.parse_previous("Fail [[A]]<br/>[[C]]") == [[("a", "failed")], [("c", "complete")]]
+    assert wiki.parse_previous("[[X#Requirements|See requirements]]") == []
+
+
+def test_punisher_objective_types_and_maps():
+    task, groups, _ = wiki.parse_quest_page("The Punisher - Part 1", PUNISHER)
+    assert task.kappa_required and groups == [[("debut", "complete"), ("luxurious-life", "complete")]]
+    shoot, visit, ll, lvl = task.objectives
+    assert (shoot.type, shoot.count, shoot.target, shoot.maps) == ("shoot", 25, "Scavs", ["customs"])
+    assert visit.type == "visit" and visit.maps == ["customs"]  # item link "Factory exit key" is not a map
+    assert ll.type == "traderLevel" and ll.count == 3 and ll.maps == []
+    assert lvl.type == "playerLevel" and lvl.count == 20 and lvl.maps == []
+
+
+def test_collector_requirements_and_types():
+    task, groups, _ = wiki.parse_quest_page("Collector", COLLECTOR)
+    assert task.min_level == 40
+    assert {(r.trader, r.value) for r in task.trader_reqs} == {("prapor", 4), ("therapist", 4), ("btr-driver", 4)}
+    assert groups == [[("debut", "complete")], [("luxurious-life", "complete")]]
+    give, shoot, transit, sell = task.objectives
+    assert (give.type, give.found_in_raid, give.maps) == ("giveItem", True, [])
+    assert (shoot.type, shoot.count, shoot.target, shoot.maps) == ("shoot", 5, "Any", [])
+    assert transit.type == "visit" and transit.maps == ["woods", "customs"]
+    assert sell.type == "sellItem" and sell.maps == []
+
+
+def test_link_quests_levels_and_alternatives():
+    parsed = [wiki.parse_quest_page(t, w) for t, w in (("Debut", DEBUT), ("The Punisher - Part 1", PUNISHER),
+                                                       ("Collector", COLLECTOR))]
+    tasks = {t.name: t for t in wiki.link_quests(parsed)}
+    # "Debut or Luxurious Life": Luxurious Life is unknown, so Debut is picked
+    assert [p.task_id for p in tasks["The Punisher - Part 1"].prereqs] == ["wiki:debut"]
+    assert tasks["The Punisher - Part 1"].min_level == 15   # LL2 estimate
+    assert tasks["Collector"].min_level == 40 and tasks["Debut"].min_level == 1
+
+
+def test_fallback_excludes_events_arena_historical():
+    def page(i, title, text, cats=()):
+        return {"pageid": i, "title": title, "categories": [{"title": f"Category:{c}"} for c in cats],
+                "revisions": [{"slots": {"main": {"content": text}}}]}
+    arena = DEBUT.replace("[[Prapor]]", "[[Ref]]")
+    pages = [page(1, "Debut", DEBUT, ["Quests"]), page(2, "Old", CHECKING, ["Quests", "Historical content"]),
+             page(3, "Ev", CHECKING, ["Event content"]), page(4, "Gladiator", arena),
+             page(5, "Arena2", DEBUT.replace("[[Customs]]", "[[Arena]]"))]
+    c = httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(200, json={"query": {"pages": pages}})))
+    assert [t.id for t in wiki.wiki_fallback_tasks(client=c, throttle=False)] == ["wiki:debut"]
 
 
 def test_wiki_fallback_tasks_links_graph():
