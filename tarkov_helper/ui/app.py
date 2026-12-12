@@ -10,6 +10,7 @@ from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
 
 from tarkov_helper.config import Settings
 from tarkov_helper.data.db import Database
+from tarkov_helper.ui.guide_window import GuideWindow
 from tarkov_helper.ui.hotkeys import GlobalHotkeys
 from tarkov_helper.ui.main_window import MainWindow
 from tarkov_helper.ui.raid_card import RaidCard
@@ -23,6 +24,7 @@ class GuiContext:
     state: AppState
     window: MainWindow
     card: RaidCard
+    guide: GuideWindow
     hotkeys: GlobalHotkeys
     tray: QSystemTrayIcon | None
     quit_action: Any = None
@@ -39,6 +41,17 @@ def _load_settings(settings_path: Path) -> Settings:
         return Settings()
 
 
+def _make_media(db_path):
+    """MediaStore next to the database (cache dir: <db dir>/cache); None if it can't be created."""
+    if str(db_path) == ":memory:":
+        return None
+    try:
+        from tarkov_helper.data.media import MediaStore
+        return MediaStore(cache_dir=Path(db_path).parent / "cache")
+    except Exception:  # noqa: BLE001 - guides are optional (e.g. ":memory:" paths, stub store)
+        return None
+
+
 def build_gui(db_path="data/tarkov.db", settings_path="data/settings.json", *,
               register_hotkeys: bool = True, with_tray: bool = True, **state_kwargs) -> GuiContext:
     app = QApplication.instance() or QApplication(sys.argv)
@@ -52,11 +65,14 @@ def build_gui(db_path="data/tarkov.db", settings_path="data/settings.json", *,
     db = Database(db_path)
     settings = _load_settings(settings_path)
     state = AppState(db, settings, settings_path, **state_kwargs)
+    state.media = _make_media(db_path)
     state.load()
 
     window = MainWindow(state)
     card = RaidCard(state)
+    guide = GuideWindow(state)
     window.raid_card_requested.connect(card.show_card)
+    window.guide_requested.connect(guide.show_guide)
 
     hotkeys = GlobalHotkeys(app)
     hotkeys.registration_failed.connect(
@@ -65,6 +81,8 @@ def build_gui(db_path="data/tarkov.db", settings_path="data/settings.json", *,
     def on_hotkey(name: str) -> None:
         if name == "toggle_raid_card":
             card.toggle()
+        elif name == "toggle_guide":
+            guide.toggle()
         elif name in ("ocr_profile", "ocr_trader"):
             state.request(name)
     hotkeys.triggered.connect(on_hotkey)
@@ -79,6 +97,7 @@ def build_gui(db_path="data/tarkov.db", settings_path="data/settings.json", *,
         menu = QMenu()
         menu.addAction("Show window", window.show_and_raise)
         menu.addAction("Toggle raid card", card.toggle)
+        menu.addAction("Toggle quest guide", guide.toggle)
         _add_screen_menus(menu, window, card, state)
         quit_action = menu.addAction("Quit")
         quit_action.triggered.connect(lambda: _quit(ctx))
@@ -90,7 +109,7 @@ def build_gui(db_path="data/tarkov.db", settings_path="data/settings.json", *,
         window.close_to_tray = True
         state._tray_menu = menu  # keep alive
 
-    ctx = GuiContext(app, state, window, card, hotkeys, tray, quit_action)
+    ctx = GuiContext(app, state, window, card, guide, hotkeys, tray, quit_action)
 
     # ===================== integration hooks (lead plugs in here) =====================
     # 1. Log watcher (runs in its own thread). Post events to the GUI thread safely:
@@ -115,6 +134,8 @@ def _quit(ctx: GuiContext) -> None:
     ctx._quitting = True
     if ctx.card.isVisible():
         ctx.card.remember_geometry()
+    if ctx.guide.isVisible():
+        ctx.guide.remember_geometry()
     ctx.state.save_settings()
     ctx.hotkeys.close()
     ctx.window.close_to_tray = False

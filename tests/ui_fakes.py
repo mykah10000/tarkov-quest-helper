@@ -52,3 +52,85 @@ def make_state(snapshot: Snapshot, **kw):
                   build_shopping=kw.pop("build_shopping", fake_build_shopping), **kw)
     st.load()
     return st
+
+
+# --------------------------------------------------------------------------- #
+# Fake media store (same surface as tarkov_helper.data.media.MediaStore)
+# --------------------------------------------------------------------------- #
+class FakeMediaStore:
+    """Returns canned guides/maps backed by tiny generated PNGs. Records calls and their threads."""
+
+    def __init__(self, root, no_guide=("t_none",), failing=("t_boom",)):
+        import threading
+        from pathlib import Path
+        self.root = Path(root)
+        self.root.mkdir(parents=True, exist_ok=True)
+        self.no_guide = set(no_guide)
+        self.failing = set(failing)
+        self.calls: list[tuple] = []
+        self.threads: set = set()
+        self.main_thread = threading.main_thread()
+        self.prefetched: list[tuple] = []
+        self._png_cache: dict[str, object] = {}
+
+    def _note(self, *call):
+        import threading
+        self.calls.append(call)
+        self.threads.add(threading.current_thread())
+
+    def _png(self, name: str, w: int, h: int, color: str):
+        from PySide6.QtGui import QColor, QImage
+        p = self.root / name
+        if not p.exists():
+            img = QImage(w, h, QImage.Format.Format_RGB32)
+            img.fill(QColor(color))
+            assert img.save(str(p))
+        return p
+
+    def guide(self, task_id, title, refresh=False):
+        from tarkov_helper.data.media import GuideBlock, QuestGuide
+        self._note("guide", task_id)
+        if task_id in self.failing:
+            raise RuntimeError("network down")
+        if task_id in self.no_guide:
+            return None
+        return QuestGuide(task_id, title, f"https://wiki.test/{title.replace(' ', '_')}", [
+            GuideBlock("heading", f"Guide for {title}"),
+            GuideBlock("text", "Go to the truck by the dorms and look inside."),
+            GuideBlock("bullet", "Bring a flashlight."),
+            GuideBlock("image", "truck", f"https://img.test/{task_id}_big.png", "The truck"),
+            GuideBlock("image", "dorm", f"https://img.test/{task_id}_small.png", ""),
+        ], "2026-01-01T00:00:00")
+
+    def image_path(self, url):
+        self._note("image_path", url)
+        if url.endswith("_big.png"):
+            return self._png(f"{abs(hash(url))}.png", 1200, 600, "#336699")
+        return self._png(f"{abs(hash(url))}.png", 200, 100, "#993366")
+
+    def item_images(self, names, size=128):
+        self._note("item_images", tuple(names))
+        return {n: self._png(f"item_{abs(hash(n))}.png", 64, 64, "#88aa44") for n in names if n != "No Picture"}
+
+    def map_data(self, map_name, refresh=False):
+        from tarkov_helper.data.media import MapData, MapMarker
+        self._note("map_data", map_name)
+        if map_name == "unknown":
+            return None
+        return MapData(map_name, map_name.title(), "https://img.test/map.png", 800, 600, [
+            MapMarker(100, 100, "PMC", "extract", "ZB-1011", "Extract"),
+            MapMarker(700, 120, "Locked", "locked", "Dorm room 220", "Locked door, needs key"),
+            MapMarker(400, 300, "Key Spawn", "key", "Key spawn", "Dorm room 303 key may spawn here"),
+            MapMarker(120, 500, "Spawn", "spawn", "PMC spawn", ""),
+            MapMarker(650, 480, "Cache", "loot", "Stash", "Tarcone Directorate crate"),
+            MapMarker(300, 520, "Other", "other", "Truck by the dorms", "Quest item location"),
+        ])
+
+    def map_image_path(self, map_name):
+        self._note("map_image_path", map_name)
+        return self._png("map.png", 800, 600, "#223322")
+
+    def prefetch(self, quests, maps):
+        self._note("prefetch")
+        self.prefetched.append((list(quests), list(maps)))
+        return len(quests) + len(maps)
