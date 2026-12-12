@@ -1,0 +1,3 @@
+{"flea": {"data": {"fleaMarket": {"minPlayerLevel": 20}}},
+ "traders": {"data": {"traders": [{"normalizedName": "prapor"}, {"normalizedName": "therapist"}]}},
+ "down": {"errors": ["GraphQL server unavailable. Try again later."]}}

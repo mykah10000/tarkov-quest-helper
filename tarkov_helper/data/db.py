@@ -113,6 +113,12 @@ class Database:
             traders=json.loads(self.get_meta("traders", "[]") or "[]"),
         )
 
+    def count(self, table: str) -> int:
+        """Row count of tasks/items/maps/wiki (cheap; no JSON decoding)."""
+        if table not in ("tasks", "items", "maps", "wiki"):
+            raise ValueError(table)
+        return self.conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
+
     def has_data(self) -> bool:
         return self.conn.execute("SELECT 1 FROM tasks LIMIT 1").fetchone() is not None
 

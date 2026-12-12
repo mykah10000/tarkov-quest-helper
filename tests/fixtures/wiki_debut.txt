@@ -1,0 +1,34 @@
+{{Infobox quest
+|image           =DebutQuestPicture.png
+|icon            =
+|given by        =[[Prapor]]
+|location        =[[Customs]], [[Ground Zero]], [[Interchange]], [[Woods]]
+|LL requirement  =1
+|LL quests       =
+|previous        =
+|leads to        =[[Checking]]
+|related         =
+}}
+
+'''{{PAGENAME}}''' is a [[Quests|Quest]] in ''[[Escape from Tarkov]]''.
+
+==Dialogue==
+{{quote|Hello there, soldier. Calm down, say, five of them.}}
+
+==Objectives==
+* Eliminate 5 [[Scavs]] on [[Woods]], [[Ground Zero]], [[Interchange]], or [[Customs]]
+
+==Rewards==
+* +3,000 [[EXP]]
+* [[Prapor]] Rep <font color="green">'''+0.1'''</font>
+* 80,000 Roubles
+** 84,000 Roubles with [[Hideout#Modules|Intelligence center]] Level 1
+{{quote|So, you got it done.}}
+
+==Guide==
+In this quest you have to kill 5 [[Scavs]] on [[Woods]], [[Ground Zero]], [[Interchange]] or [[Customs]].<ref>Patch note</ref>
+* Use ''any'' weapon, e.g. the [[Mosin|Mosin rifle]].
+{{Navbox quests}}
+[[Category:Quests]]
+
+[[cs:Debut]]
