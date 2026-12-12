@@ -1,8 +1,11 @@
 """App settings (data/settings.json) and EFT log-folder detection. Owner: tracking worker."""
 from __future__ import annotations
 
+import json
+import sys
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Callable
 
 from tarkov_helper.models import _Serializable
 
@@ -30,17 +33,66 @@ class Settings(_Serializable):
     tarkovtracker_base_url: str = "https://api.tarkovtracker.org"
     tarkov_market_key: str = ""
     players_lookup_enabled: bool = False     # sends account id to players.tarkov.dev; off by default
+    wipe_date: str = "2025-11-15"            # log sessions older than this are ignored for history import
 
 
 def load_settings(path: Path = DEFAULT_SETTINGS_PATH) -> Settings:
-    raise NotImplementedError
+    """Load settings; missing file/keys -> defaults, unknown keys ignored."""
+    path = Path(path)
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return Settings()
+    if not isinstance(data, dict):
+        return Settings()
+    try:
+        return Settings.from_dict(data)
+    except (TypeError, ValueError, AttributeError):
+        return Settings()
 
 
 def save_settings(settings: Settings, path: Path = DEFAULT_SETTINGS_PATH) -> None:
-    raise NotImplementedError
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(settings.to_dict(), indent=2), encoding="utf-8")
 
 
-def detect_log_root() -> Path | None:
+_UNINSTALL = r"SOFTWARE\{wow}Microsoft\Windows\CurrentVersion\Uninstall\{name}"
+REGISTRY_SUBKEYS = [
+    _UNINSTALL.format(wow="WOW6432Node\\", name="EscapeFromTarkov"),
+    _UNINSTALL.format(wow="", name="EscapeFromTarkov"),
+    _UNINSTALL.format(wow="WOW6432Node\\", name="Steam App 3932890"),
+    _UNINSTALL.format(wow="", name="Steam App 3932890"),
+]
+
+
+def read_install_location(subkey: str) -> str | None:
+    """Read HKLM\\<subkey> 'InstallLocation' (read-only). None if unavailable."""
+    if sys.platform != "win32":
+        return None
+    try:
+        import winreg
+
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, subkey, 0, winreg.KEY_READ) as key:
+            value, _ = winreg.QueryValueEx(key, "InstallLocation")
+        return str(value) if value else None
+    except OSError:
+        return None
+
+
+def detect_log_root(reader: Callable[[str], str | None] = read_install_location) -> Path | None:
     """Find <install>/Logs (or <install>/build/Logs) via the registry
-    (Uninstall\\EscapeFromTarkov, or 'Steam App 3932890'). Read-only."""
-    raise NotImplementedError
+    (Uninstall\\EscapeFromTarkov, or 'Steam App 3932890'). Read-only.
+    ``reader`` maps a HKLM subkey to its InstallLocation (injectable for tests)."""
+    for subkey in REGISTRY_SUBKEYS:
+        try:
+            install = reader(subkey)
+        except OSError:
+            install = None
+        if not install:
+            continue
+        base = Path(install.strip().strip('"'))
+        for candidate in (base / "Logs", base / "build" / "Logs"):
+            if candidate.is_dir():
+                return candidate
+    return None
