@@ -110,9 +110,13 @@ class RaidCard(QWidget):
     # -------------------------------------------------------------- settings
     def apply_settings(self) -> None:
         s = self.state.settings
+        from tarkov_helper.ui import screens
         g = s.raid_card_geometry
-        if g and len(g) == 4:
+        if g and len(g) == 4 and screens.rect_visible(g):
             self.setGeometry(*g)
+        else:
+            self.resize(380, 520)
+            screens.place_on(self, screens.raid_card_screen(s))
         self.setWindowOpacity(max(0.2, min(1.0, s.raid_card_opacity)))
         self.ct_btn.blockSignals(True)
         self.ct_btn.setChecked(s.raid_card_click_through)

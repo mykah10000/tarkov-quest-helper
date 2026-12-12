@@ -19,7 +19,7 @@ The app never reads game memory, never sniffs packets, never injects into or hoo
 - a normal always-on-top window;
 - screenshots taken when you press a button or hotkey.
 
-Hotkeys use the Windows `RegisterHotKey` API, not keyboard hooks. Use **borderless windowed** mode so the raid card can show over the game. No third-party tool is officially approved by BSG; this design avoids everything known to get people banned.
+Hotkeys use the Windows `RegisterHotKey` API, not keyboard hooks. Use **borderless windowed** mode so the raid card can show over the game. With several monitors, pick which screen the game, the raid card and the main window use in **Settings** (or right-click the tray icon → *Move raid card to* / *Move main window to*). Window positions are remembered. No third-party tool is officially approved by BSG; this design avoids everything known to get people banned.
 
 ## Install
 ```powershell
@@ -28,9 +28,11 @@ py -3.13 -m venv .venv
 ```
 
 ## Use
+Double-click **`Tarkov Helper.bat`**. It starts the app without a console window. Or from a terminal:
 ```powershell
 .venv\Scripts\python -m tarkov_helper gui
 ```
+Closing the window quits the app. Ctrl+C in the terminal also quits. To keep it running in the tray when you close the window instead, tick *Closing the window keeps the app running in the tray* in Settings.
 or from the command line:
 ```powershell
 .venv\Scripts\python -m tarkov_helper sync                      # quests, items, prices (tarkov.dev) + wiki tips

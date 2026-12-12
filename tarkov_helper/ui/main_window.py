@@ -1,7 +1,7 @@
 """Main window: tabs + status bar. Owner: UI worker."""
 from __future__ import annotations
 
-from PySide6.QtCore import Signal
+from PySide6.QtCore import QTimer, Signal
 from PySide6.QtWidgets import QLabel, QMainWindow, QTabWidget
 
 from tarkov_helper.ui.fir_tab import FirTab
@@ -20,6 +20,7 @@ def _short_ts(ts: str | None) -> str:
 
 class MainWindow(QMainWindow):
     raid_card_requested = Signal()
+    quit_requested = Signal()
 
     def __init__(self, state, parent=None):
         super().__init__(parent)
@@ -27,6 +28,11 @@ class MainWindow(QMainWindow):
         self.close_to_tray = False   # app.py sets True when a tray icon exists
         self.setWindowTitle("Tarkov Quest Helper")
         self.resize(1100, 720)
+        self._geom_timer = QTimer(self)
+        self._geom_timer.setSingleShot(True)
+        self._geom_timer.setInterval(600)
+        self._geom_timer.timeout.connect(self._save_geometry)
+        self.restore_placement()
 
         self.tabs = QTabWidget()
         self.route_tab = RouteTab(state)
@@ -72,9 +78,50 @@ class MainWindow(QMainWindow):
         self.raise_()
         self.activateWindow()
 
+    # ------------------------------------------------------------- placement
+    def restore_placement(self) -> None:
+        from tarkov_helper.ui import screens
+        g = self.state.settings.main_window_geometry
+        if g and len(g) == 4 and screens.rect_visible(g):
+            self.setGeometry(*g)
+        else:
+            self.place_default()
+
+    def place_default(self) -> None:
+        from tarkov_helper.ui import screens
+        self.resize(1100, 720)
+        screens.place_on(self, screens.main_window_screen(self.state.settings), center=True)
+
+    def move_to_screen(self, screen) -> None:
+        from tarkov_helper.ui import screens
+        if self.isMaximized():
+            self.showNormal()
+        screens.place_on(self, screen, center=True)
+        self._save_geometry()
+
+    def _save_geometry(self) -> None:
+        if self.isMaximized() or self.isMinimized():
+            return
+        g = self.geometry()
+        self.state.settings.main_window_geometry = [g.x(), g.y(), g.width(), g.height()]
+        self.state.save_settings()
+
+    def moveEvent(self, ev) -> None:
+        super().moveEvent(ev)
+        if self.isVisible():
+            self._geom_timer.start()
+
+    def resizeEvent(self, ev) -> None:
+        super().resizeEvent(ev)
+        if self.isVisible():
+            self._geom_timer.start()
+
     def closeEvent(self, ev) -> None:
-        if self.close_to_tray:
+        if self.close_to_tray and self.state.settings.minimize_to_tray:
             ev.ignore()
             self.hide()
+            self.state.message.emit("Still running in the tray. Right-click the tray icon → Quit to exit.")
         else:
+            self._save_geometry()
             super().closeEvent(ev)
+            self.quit_requested.emit()

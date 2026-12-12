@@ -154,11 +154,10 @@ class Services:
 
     # -------------------------------------------------------------------- OCR
     def _monitor_origin(self) -> tuple[int, int, int, int]:
-        import mss
-        with mss.mss() as sct:
-            mons = sct.monitors
-            m = mons[self.state.settings.ocr_monitor] if self.state.settings.ocr_monitor < len(mons) else mons[1]
-            return m["left"], m["top"], m["width"], m["height"]
+        """Physical-pixel rect of the screen the game is on (Settings → Game is on screen)."""
+        from tarkov_helper.ui import screens
+        left, top, w, h = screens.mss_rect(screens.game_screen(self.state.settings))
+        return left, top, w, h
 
     def _grab(self, region=None):
         """Capture with the raid card hidden so it doesn't cover the game UI."""

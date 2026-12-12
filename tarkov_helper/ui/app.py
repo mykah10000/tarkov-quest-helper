@@ -79,6 +79,7 @@ def build_gui(db_path="data/tarkov.db", settings_path="data/settings.json", *,
         menu = QMenu()
         menu.addAction("Show window", window.show_and_raise)
         menu.addAction("Toggle raid card", card.toggle)
+        _add_screen_menus(menu, window, card, state)
         quit_action = menu.addAction("Quit")
         quit_action.triggered.connect(lambda: _quit(ctx))
         tray.setContextMenu(menu)
@@ -109,7 +110,11 @@ def build_gui(db_path="data/tarkov.db", settings_path="data/settings.json", *,
 
 
 def _quit(ctx: GuiContext) -> None:
-    ctx.card.remember_geometry()
+    if getattr(ctx, "_quitting", False):
+        return
+    ctx._quitting = True
+    if ctx.card.isVisible():
+        ctx.card.remember_geometry()
     ctx.state.save_settings()
     ctx.hotkeys.close()
     ctx.window.close_to_tray = False
@@ -118,9 +123,45 @@ def _quit(ctx: GuiContext) -> None:
     ctx.app.quit()
 
 
+def _add_screen_menus(menu, window, card, state) -> None:
+    from tarkov_helper.ui import screens
+    card_menu = menu.addMenu("Move raid card to")
+    win_menu = menu.addMenu("Move main window to")
+
+    def rebuild() -> None:
+        card_menu.clear()
+        win_menu.clear()
+        for i, sc in enumerate(screens.screens(), 1):
+            label = f"Display {i}: {screens.describe(sc)}"
+
+            def move_card(_=False, sc=sc):
+                state.settings.raid_card_screen = sc.name()
+                state.settings.raid_card_geometry = []
+                card.apply_settings()
+                card.show_card()
+                card.remember_geometry()
+            card_menu.addAction(label, move_card)
+            win_menu.addAction(label, lambda _=False, sc=sc: (window.show_and_raise(), window.move_to_screen(sc)))
+    menu.aboutToShow.connect(rebuild)
+    rebuild()
+
+
+def _allow_ctrl_c(ctx) -> None:
+    """Ctrl+C in the console quits cleanly (Qt's event loop otherwise swallows it)."""
+    import signal
+    from PySide6.QtCore import QTimer
+    signal.signal(signal.SIGINT, lambda *_: _quit(ctx))
+    timer = QTimer(ctx.app)
+    timer.timeout.connect(lambda: None)   # wake the Python interpreter so it can run the handler
+    timer.start(250)
+    ctx.app._sigint_timer = timer
+
+
 def run_gui(db_path="data/tarkov.db", settings_path="data/settings.json") -> int:
     ctx = build_gui(db_path, settings_path)
     ctx.app.aboutToQuit.connect(ctx.hotkeys.close)
+    ctx.window.quit_requested.connect(lambda: _quit(ctx))
+    _allow_ctrl_c(ctx)
     from tarkov_helper.ui.integration import wire
     ctx.services = wire(ctx)
     ctx.window.show()

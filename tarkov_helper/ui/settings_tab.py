@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from PySide6.QtCore import QDate
 from PySide6.QtWidgets import (
-    QCheckBox, QDateEdit, QDoubleSpinBox, QFileDialog, QFormLayout, QHBoxLayout, QLabel, QLineEdit,
+    QCheckBox, QComboBox, QDateEdit, QDoubleSpinBox, QFileDialog, QFormLayout, QHBoxLayout, QLabel, QLineEdit,
     QPushButton, QSpinBox, QVBoxLayout, QWidget,
 )
 
@@ -54,6 +54,14 @@ class SettingsTab(QWidget):
         self.wipe.setCalendarPopup(True)
         self.wipe.setDisplayFormat("yyyy-MM-dd")
         self.wipe.setDate(QDate.currentDate())
+        self.game_screen = QComboBox()
+        self.card_screen = QComboBox()
+        self.main_screen = QComboBox()
+        self.minimize_to_tray = QCheckBox("Closing the window keeps the app running in the tray")
+        form.addRow("Game is on screen", self.game_screen)
+        form.addRow("Raid card screen", self.card_screen)
+        form.addRow("Main window screen", self.main_screen)
+        form.addRow("", self.minimize_to_tray)
         form.addRow("Route length (raids)", self.route_length)
         form.addRow("Refresh tasks every", self.tasks_hours)
         form.addRow("Refresh prices every", self.prices_min)
@@ -94,7 +102,23 @@ class SettingsTab(QWidget):
         self.load_from(state.settings)
 
     # --------------------------------------------------------------- mapping
+    def _fill_screens(self, s: Settings) -> None:
+        from tarkov_helper.ui import screens
+        for combo, current, auto in ((self.game_screen, s.game_screen, "Auto (primary display)"),
+                                     (self.card_screen, s.raid_card_screen, "Auto (same as game)"),
+                                     (self.main_screen, s.main_window_screen, "Auto (a screen without the game)")):
+            combo.blockSignals(True)
+            combo.clear()
+            combo.addItem(auto, "")
+            for i, sc in enumerate(screens.screens(), 1):
+                combo.addItem(f"Display {i}: {screens.describe(sc)}", sc.name())
+            idx = combo.findData(current)
+            combo.setCurrentIndex(idx if idx >= 0 else 0)
+            combo.blockSignals(False)
+
     def load_from(self, s: Settings) -> None:
+        self._fill_screens(s)
+        self.minimize_to_tray.setChecked(s.minimize_to_tray)
         self.log_root.setText(s.log_root)
         for name, e in self.hotkeys.items():
             e.setText(s.hotkeys.get(name, ""))
@@ -123,11 +147,24 @@ class SettingsTab(QWidget):
         s.tarkov_market_key = self.tm_key.text().strip()
         s.players_lookup_enabled = self.players.isChecked()
         s.wipe_date = self.wipe.date().toString("yyyy-MM-dd")
+        s.minimize_to_tray = self.minimize_to_tray.isChecked()
+        new_game = self.game_screen.currentData() or ""
+        new_card = self.card_screen.currentData() or ""
+        new_main = self.main_screen.currentData() or ""
+        if (new_card, new_game) != (s.raid_card_screen, s.game_screen):
+            s.raid_card_geometry = []          # re-place the raid card on its (new) screen
+        if (new_main, new_game) != (s.main_window_screen, s.game_screen):
+            s.main_window_geometry = []
+            self._move_main = True
+        s.game_screen, s.raid_card_screen, s.main_window_screen = new_game, new_card, new_main
         return s
 
     def save(self) -> None:
         old_len = self.state.settings.route_length
+        self._move_main = False
         self.apply_to(self.state.settings)
+        if self._move_main and hasattr(self.window(), "place_default"):
+            self.window().place_default()
         self.state.notify_settings_changed()
         if self.state.settings.route_length != old_len:
             self.state.replan()

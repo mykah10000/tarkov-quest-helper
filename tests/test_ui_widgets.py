@@ -165,3 +165,36 @@ def test_screenshots(qapp, snapshot):
     card.show_card()
     pump(qapp)
     assert card.grab().save(str(ARTIFACTS / "raid_card.png"))
+
+
+def test_window_placement_and_screen_settings(tmp_path):
+    import os
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    from PySide6.QtWidgets import QApplication
+    app = QApplication.instance() or QApplication([])
+    from tarkov_helper.config import Settings
+    from tarkov_helper.data.db import Database
+    from tarkov_helper.ui import screens
+    from tarkov_helper.ui.main_window import MainWindow
+    from tarkov_helper.ui.raid_card import RaidCard
+    from tarkov_helper.ui.state import AppState
+    st = AppState(Database(":memory:"), Settings(), tmp_path / "s.json")
+    w = MainWindow(st)
+    card = RaidCard(st)
+    avail = screens.main_window_screen(st.settings).availableGeometry()
+    assert avail.intersects(w.geometry())
+    assert screens.raid_card_screen(st.settings).availableGeometry().contains(card.geometry().topLeft())
+    # off-screen saved geometry (monitor unplugged) falls back to a visible spot
+    st.settings.raid_card_geometry = [-50000, -50000, 380, 520]
+    card.apply_settings()
+    assert screens.rect_visible(card.geometry())
+    # settings tab shows Auto + one entry per screen
+    combo = w.settings_tab.game_screen
+    assert combo.count() == 1 + len(screens.screens())
+    # closing the window (not minimize-to-tray) asks the app to quit
+    fired = []
+    w.quit_requested.connect(lambda: fired.append(1))
+    w.close_to_tray = True
+    w.show()
+    w.close()
+    assert fired

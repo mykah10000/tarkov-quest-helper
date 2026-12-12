@@ -26,8 +26,13 @@ class Settings(_Serializable):
         "ocr_trader": "Ctrl+Shift+T",
     })
     ocr_regions: dict[str, list[int]] = field(default_factory=dict)  # name -> [x, y, w, h] in screen px
-    ocr_monitor: int = 1
-    raid_card_geometry: list[int] = field(default_factory=lambda: [40, 40, 380, 520])
+    ocr_monitor: int = 1                     # legacy; OCR now captures game_screen
+    game_screen: str = ""                    # QScreen name the game runs on; "" = primary
+    raid_card_screen: str = ""               # "" = same as game screen
+    main_window_screen: str = ""             # "" = a monitor other than the game's, if any
+    main_window_geometry: list[int] = field(default_factory=list)
+    minimize_to_tray: bool = False           # closing the window hides it instead of quitting
+    raid_card_geometry: list[int] = field(default_factory=list)   # [] = top-left of the raid card screen
     raid_card_click_through: bool = False
     raid_card_opacity: float = 0.85
     tarkovtracker_token: str = ""
