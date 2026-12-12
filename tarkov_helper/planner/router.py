@@ -183,8 +183,12 @@ def _blocked_plan(sim: _Sim, index: int) -> RaidPlan | None:
     return plan
 
 
+MAX_OBJECTIVES_PER_RAID = 8   # keep each raid doable; the rest roll into later raids
+
+
 def plan_route(snapshot: Snapshot, profile: Profile, progress: Progress, n_raids: int = 10,
-               wiki: dict[str, WikiInfo] | None = None) -> list[RaidPlan]:
+               wiki: dict[str, WikiInfo] | None = None,
+               max_objectives: int = MAX_OBJECTIVES_PER_RAID) -> list[RaidPlan]:
     sim = _Sim(snapshot, profile, progress)
     raids: list[RaidPlan] = []
     pending: list[Task] = []  # tasks finished with no (more) map work, waiting for a turn-in slot
@@ -204,7 +208,7 @@ def plan_route(snapshot: Snapshot, profile: Profile, progress: Progress, n_raids
         pending.extend(sim.complete_ready())
         if raids:
             flush_turnins(raids[-1])
-        plan = _plan_one_raid(sim, len(raids) + 1, wiki)
+        plan = _plan_one_raid(sim, len(raids) + 1, wiki, max_objectives)
         if plan is None:
             blocked = _blocked_plan(sim, len(raids) + 1)
             if pending and not raids:
@@ -232,7 +236,8 @@ def plan_route(snapshot: Snapshot, profile: Profile, progress: Progress, n_raids
     return raids
 
 
-def _plan_one_raid(sim: _Sim, index: int, wiki: dict[str, WikiInfo] | None) -> RaidPlan | None:
+def _plan_one_raid(sim: _Sim, index: int, wiki: dict[str, WikiInfo] | None,
+                   max_objectives: int = MAX_OBJECTIVES_PER_RAID) -> RaidPlan | None:
     avail = sim.available()
     cands: list[tuple[Task, Objective]] = []
     for t in avail:
@@ -249,7 +254,7 @@ def _plan_one_raid(sim: _Sim, index: int, wiki: dict[str, WikiInfo] | None) -> R
         info = sim.maps.get(m)
         if info and info.min_level and info.min_level > sim.profile.level:
             continue
-        chosen, skipped = _pack(sim, m, cands)
+        chosen, skipped = _pack(sim, m, cands, max_objectives)
         if not chosen:
             continue
         score = _score(sim, chosen)
@@ -311,7 +316,8 @@ def _t_of(avail: list[Task], o: Objective) -> Task:
     raise KeyError(o.task_id)
 
 
-def _pack(sim: _Sim, map_name: str, cands: list[tuple[Task, Objective]]):
+def _pack(sim: _Sim, map_name: str, cands: list[tuple[Task, Objective]],
+          max_objectives: int = MAX_OBJECTIVES_PER_RAID):
     on_map = []
     for t, o in cands:
         allowed = _allowed_maps(t, o)
@@ -325,6 +331,8 @@ def _pack(sim: _Sim, map_name: str, cands: list[tuple[Task, Objective]]):
     while progress:
         progress = False
         for t, o in on_map:
+            if len(chosen) >= max_objectives:
+                break
             if o.id in chosen_ids:
                 continue
             dep = _dependency(t, o)

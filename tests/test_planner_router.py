@@ -90,3 +90,11 @@ def test_format_route(snapshot, profile, progress):
     assert "Bring:" in text or "1." in text
     assert "Turn in:" in text
     assert "Extract." in text
+
+
+def test_objective_cap_per_raid(snapshot, profile, progress):
+    from tarkov_helper.planner.router import plan_route
+    raids = plan_route(snapshot, profile, progress, 10, max_objectives=2)
+    for r in raids:
+        objs = [s for s in r.steps if s.kind in ("objective",) and s.objective_id]
+        assert len(objs) <= 2
