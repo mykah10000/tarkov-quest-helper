@@ -1,0 +1,167 @@
+import os
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+os.environ.setdefault("QT_QPA_FONTDIR", "C:/Windows/Fonts")  # offscreen has no fonts otherwise
+
+from pathlib import Path
+
+import pytest
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QApplication
+
+from tarkov_helper.config import Settings
+from tarkov_helper.data.db import Database
+from tarkov_helper.models import LogEvent
+from tarkov_helper.ui.main_window import MainWindow
+from tarkov_helper.ui.raid_card import RaidCard
+from tarkov_helper.ui.state import AppState
+from tarkov_helper.ui.style import apply_style
+from tests.ui_fakes import make_state
+
+ARTIFACTS = Path(__file__).parent / "_artifacts"
+
+
+@pytest.fixture(scope="module")
+def qapp():
+    app = QApplication.instance() or QApplication([])
+    apply_style(app)
+    return app
+
+
+def pump(app):
+    for _ in range(3):
+        app.processEvents()
+
+
+def test_main_window_with_stub_planners(qapp, snapshot):
+    def boom(*a, **k):
+        raise NotImplementedError
+    db = Database(":memory:")
+    db.save_snapshot(snapshot)
+    st = AppState(db, Settings(), plan_route=boom, build_fir=boom, build_shopping=boom)
+    st.load()
+    w = MainWindow(st)
+    w.show()
+    pump(qapp)
+    assert w.tabs.count() == 6
+    assert w.quests_tab.table.rowCount() == len(snapshot.tasks)
+    assert w.route_tab.raid_list.count() == 0
+    card = RaidCard(st)
+    card.show_card()
+    card.toggle()
+    assert not card.isVisible()
+    w.close()
+
+
+def test_main_window_data_and_ticking(qapp, snapshot):
+    st = make_state(snapshot)
+    w = MainWindow(st)
+    w.show()
+    pump(qapp)
+    rt = w.route_tab
+    assert rt.raid_list.item(0).text() == "Raid 1 — Customs"
+    assert rt.steps.count() == 5 and rt.bring_list.count() == 2
+    rt.steps.item(0).setCheckState(Qt.CheckState.Checked)
+    pump(qapp)
+    assert "t_debut_o1" in st.progress.objectives_done
+    assert rt.steps.item(0).checkState() == Qt.CheckState.Checked
+    assert w.fir_tab.table.rowCount() == 2
+    w.fir_tab.missing_only.setChecked(True)
+    pump(qapp)
+    assert w.fir_tab.table.rowCount() == 1
+    w.fir_tab.table.cellWidget(0, 2).setValue(3)
+    pump(qapp)
+    assert st.progress.item_have["i_salewa"] == 3
+    assert w.shopping_tab.buy_now_total() == 300_000
+    assert "Buy now" in w.shopping_tab.total_lbl.text()
+    # quests filter
+    qt = w.quests_tab
+    qt.search.setText("debut")
+    pump(qapp)
+    assert qt.table.rowCount() == 1
+    qt.table.selectRow(0)
+    pump(qapp)
+    assert qt.d_title.text() == "Debut" and qt.d_objs.count() == 1
+    qt.btn_done.click()
+    pump(qapp)
+    assert st.progress.task_status("t_debut") == "complete"
+    w.close()
+
+
+def test_profile_and_settings_roundtrip(qapp, snapshot, tmp_path):
+    st = make_state(snapshot)
+    w = MainWindow(st)
+    p = w.profile_tab
+    p.level.setValue(22)
+    p.traders["prapor"].setValue(3)
+    p.apply()
+    assert st.profile.level == 22 and st.profile.trader_levels["prapor"] == 3
+    p.key_combo.setEditText("kiba")
+    p.add_key_btn.click()
+    assert "i_kiba" in st.profile.owned_keys
+    pump(qapp)
+    assert p.keys_list.count() == 1
+    msgs = []
+    st.message.connect(msgs.append)
+    p.ocr_cal_btn.click()
+    assert msgs
+
+    s = w.settings_tab
+    s.route_length.setValue(7)
+    s.hotkeys["toggle_raid_card"].setText("Ctrl+Alt+K")
+    s.tm_key.setText("secret")
+    s.players.setChecked(True)
+    s.log_root.setText("C:/x/Logs")
+    out = s.apply_to(Settings())
+    assert out.route_length == 7 and out.hotkeys["toggle_raid_card"] == "Ctrl+Alt+K"
+    assert out.hotkeys["ocr_profile"] == "Ctrl+Shift+P"
+    assert out.tarkov_market_key == "secret" and out.players_lookup_enabled and out.log_root == "C:/x/Logs"
+    from PySide6.QtWidgets import QLineEdit
+    assert s.tm_key.echoMode() == QLineEdit.EchoMode.Password
+    s2 = Settings(route_length=4, raid_card_opacity=0.5)
+    s.load_from(s2)
+    assert s.route_length.value() == 4 and abs(s.opacity.value() - 0.5) < 1e-6
+    s.save_btn.click()
+    assert st.settings.route_length == 4
+    w.close()
+
+
+def test_raid_card(qapp, snapshot):
+    st = make_state(snapshot)
+    card = RaidCard(st)
+    assert not card.isVisible()
+    card.toggle()
+    assert card.isVisible()
+    assert card.steps.count() == 5
+    assert "Customs" in card.map_lbl.text()
+    assert "Collect / hand in" in card.handin_lbl.text()
+    card.steps.item(1).setCheckState(Qt.CheckState.Checked)
+    pump(qapp)
+    assert "t_checking_o1" in st.progress.objectives_done
+    card.next_btn.click()
+    pump(qapp)
+    assert "Woods" in card.map_lbl.text() and not card.next_btn.isEnabled()
+    st.handle_log_event(LogEvent("map_loaded", "t", {"map": "customs"}))
+    pump(qapp)
+    assert "Customs" in card.map_lbl.text()
+    card.toggle()
+    assert not card.isVisible()
+    assert st.settings.raid_card_geometry
+
+
+def test_screenshots(qapp, snapshot):
+    ARTIFACTS.mkdir(exist_ok=True)
+    st = make_state(snapshot)
+    st.update_profile(level=22, roubles=250_000)
+    w = MainWindow(st)
+    w.resize(1100, 720)
+    w.show()
+    pump(qapp)
+    for i, name in enumerate(["route", "quests", "fir", "shopping", "profile", "settings"]):
+        w.tabs.setCurrentIndex(i)
+        pump(qapp)
+        assert w.grab().save(str(ARTIFACTS / f"main_{name}.png"))
+    card = RaidCard(st)
+    card.show_card()
+    pump(qapp)
+    assert card.grab().save(str(ARTIFACTS / "raid_card.png"))
