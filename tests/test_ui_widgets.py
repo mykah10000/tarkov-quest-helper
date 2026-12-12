@@ -45,7 +45,7 @@ def test_main_window_with_stub_planners(qapp, snapshot):
     pump(qapp)
     assert w.tabs.count() == 6
     assert w.quests_tab.table.rowCount() == len(snapshot.tasks)
-    assert w.route_tab.raid_list.count() == 0
+    assert w.route_tab.raid_chips == []
     card = RaidCard(st)
     card.show_card()
     card.toggle()
@@ -59,12 +59,12 @@ def test_main_window_data_and_ticking(qapp, snapshot):
     w.show()
     pump(qapp)
     rt = w.route_tab
-    assert rt.raid_list.item(0).text() == "Raid 1 — Customs"
-    assert rt.steps.count() == 5 and rt.bring_list.count() == 2
-    rt.steps.item(0).setCheckState(Qt.CheckState.Checked)
+    assert rt.raid_chips[0].text().startswith("1 Customs")
+    assert len(rt.cards) == 2 and len(rt.bring_chips) == 2
+    rt.cards[0].rows[0].check.setChecked(True)
     pump(qapp)
     assert "t_debut_o1" in st.progress.objectives_done
-    assert rt.steps.item(0).checkState() == Qt.CheckState.Checked
+    assert rt.cards[0].rows[0].check.isChecked()
     assert w.fir_tab.table.rowCount() == 2
     w.fir_tab.missing_only.setChecked(True)
     pump(qapp)
@@ -132,10 +132,10 @@ def test_raid_card(qapp, snapshot):
     assert not card.isVisible()
     card.toggle()
     assert card.isVisible()
-    assert card.steps.count() == 5
+    assert len(card.rows) == 3          # 2 quest objectives + extract
     assert "Customs" in card.map_lbl.text()
     assert "Collect / hand in" in card.handin_lbl.text()
-    card.steps.item(1).setCheckState(Qt.CheckState.Checked)
+    card.rows[1].check.setChecked(True)
     pump(qapp)
     assert "t_checking_o1" in st.progress.objectives_done
     card.next_btn.click()

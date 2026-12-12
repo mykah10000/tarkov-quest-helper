@@ -11,11 +11,12 @@ import sys
 from PySide6.QtCore import QPoint, QTimer, Qt
 from PySide6.QtGui import QColor, QPainter
 from PySide6.QtWidgets import (
-    QHBoxLayout, QLabel, QPushButton, QSizeGrip, QVBoxLayout, QWidget,
+    QHBoxLayout, QLabel, QPushButton, QScrollArea, QSizeGrip, QVBoxLayout, QWidget,
 )
 
-from tarkov_helper.ui.common import StepListWidget, bring_text, handin_line
-from tarkov_helper.ui.style import ACCENT_HI
+from tarkov_helper.ui.common import handin_line
+from tarkov_helper.ui.style import trader_color, trader_label
+from tarkov_helper.ui.task_cards import ObjectiveRow, RowSpec, bring_chip, chip_row, raid_groups
 
 GWL_EXSTYLE = -20
 WS_EX_TRANSPARENT = 0x20
@@ -48,7 +49,7 @@ class RaidCard(QWidget):
         self.setMinimumSize(260, 200)
         self.setStyleSheet(
             "RaidCard, RaidCard QWidget { background: transparent; }"
-            "RaidCard QListWidget { background: rgba(0,0,0,70); border: none; }"
+            "RaidCard QScrollArea { border: none; }"
             "RaidCard QPushButton { background: rgba(40,40,40,200); padding: 2px 6px; }")
         self._geom_timer = QTimer(self)
         self._geom_timer.setSingleShot(True)
@@ -76,20 +77,40 @@ class RaidCard(QWidget):
         hl.addWidget(self.next_btn)
         hl.addWidget(self.close_btn)
 
-        self.bring_lbl = QLabel("")
-        self.bring_lbl.setWordWrap(True)
-        self.steps = StepListWidget(state, show_tips=False)
+        self.bring_box = QWidget()
+        bl = QHBoxLayout(self.bring_box)
+        bl.setContentsMargins(2, 0, 2, 0)
+        bl.setSpacing(6)
+        self.bring_title = QLabel("Bring")
+        self.bring_title.setObjectName("sectionTitle")
+        self.bring_holder = QVBoxLayout()
+        self.bring_holder.setContentsMargins(0, 0, 0, 0)
+        bl.addWidget(self.bring_title, 0, Qt.AlignmentFlag.AlignTop)
+        bl.addLayout(self.bring_holder, 1)
+        self.bring_chips: list[QLabel] = []
+        self.rows: list[ObjectiveRow] = []
+        self.quest_headers: list[QLabel] = []
+        self.body = QWidget()
+        self.body_layout = QVBoxLayout(self.body)
+        self.body_layout.setContentsMargins(4, 2, 6, 2)
+        self.body_layout.setSpacing(2)
+        self.scroll = QScrollArea()
+        self.scroll.setWidgetResizable(True)
+        self.scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.scroll.setWidget(self.body)
+        self.scroll.setStyleSheet("QScrollArea { background: rgba(0,0,0,70); }")
         self.handin_lbl = QLabel("")
         self.handin_lbl.setWordWrap(True)
         self.handin_lbl.setObjectName("dim")
+        self.handin_lbl.setStyleSheet("background: transparent;")
         self.grip = QSizeGrip(self)
 
         lay = QVBoxLayout(self)
         lay.setContentsMargins(6, 6, 6, 6)
         lay.setSpacing(4)
         lay.addWidget(self.header)
-        lay.addWidget(self.bring_lbl)
-        lay.addWidget(self.steps, 1)
+        lay.addWidget(self.bring_box)
+        lay.addWidget(self.scroll, 1)
         lay.addWidget(self.handin_lbl)
         foot = QHBoxLayout()
         foot.addStretch(1)
@@ -155,25 +176,58 @@ class RaidCard(QWidget):
         self._apply_click_through()
         self.raise_()
 
+    def _clear(self) -> None:
+        for lay in (self.body_layout, self.bring_holder):
+            while lay.count():
+                it = lay.takeAt(0)
+                w = it.widget()
+                if w is not None:
+                    w.setParent(None)
+                    w.deleteLater()
+        self.rows = []
+        self.quest_headers = []
+        self.bring_chips = []
+
     def refresh(self) -> None:
         st = self.state
         raid = st.current_raid
         n = len(st.route)
-        self.steps.set_raid(raid)
+        self._clear()
         self.prev_btn.setEnabled(st.current_raid_index > 0)
         self.next_btn.setEnabled(st.current_raid_index < n - 1)
         if raid is None:
             self.map_lbl.setText("No route")
-            self.bring_lbl.setText("")
+            self.bring_box.setVisible(False)
             self.handin_lbl.setText("")
             return
         self.map_lbl.setText(f"Raid {raid.index}/{n} — {raid.map_name}")
+        self.bring_box.setVisible(bool(raid.bring))
         if raid.bring:
-            self.bring_lbl.setText("<b style='color:%s'>Bring:</b> " % ACCENT_HI
-                                   + "; ".join(bring_text(b) for b in raid.bring))
-            self.bring_lbl.setTextFormat(Qt.TextFormat.RichText)
-        else:
-            self.bring_lbl.setText("")
+            self.bring_chips = [bring_chip(b) for b in raid.bring]
+            self.bring_holder.addWidget(chip_row(self.bring_chips))
+        for g in raid_groups(st, raid):
+            hdr = QLabel(g.name)
+            hdr.setWordWrap(True)
+            hdr.setToolTip(f"{trader_label(g.trader)}")
+            hdr.setStyleSheet(f"font-weight: 700; font-size: 13px; color: {trader_color(g.trader)}; "
+                              "padding-top: 5px;")
+            self.quest_headers.append(hdr)
+            self.body_layout.addWidget(hdr)
+            for spec in g.rows:
+                r = ObjectiveRow(spec)
+                self.rows.append(r)
+                self.body_layout.addWidget(r)
+        for idx, step in enumerate(raid.steps):
+            if step.kind == "extract":
+                hdr = QLabel("Extract")
+                hdr.setStyleSheet("font-weight: 700; padding-top: 5px;")
+                self.body_layout.addWidget(hdr)
+                spec = RowSpec(step.text, "", st.step_is_done(raid, idx), "",
+                               lambda checked, r=raid, i=idx: st.toggle_step(r, i, checked))
+                r = ObjectiveRow(spec)
+                self.rows.append(r)
+                self.body_layout.addWidget(r)
+        self.body_layout.addStretch(1)
         h = handin_line(raid)
         self.handin_lbl.setText(f"Collect / hand in: {h}" if h else "")
 

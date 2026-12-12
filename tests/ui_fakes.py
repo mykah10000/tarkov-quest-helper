@@ -134,3 +134,95 @@ class FakeMediaStore:
         self._note("prefetch")
         self.prefetched.append((list(quests), list(maps)))
         return len(quests) + len(maps)
+
+
+# --------------------------------------------------------------------------- #
+# Realistic data for card/screenshot tests: 8+ quests, long names, 3 raids
+# --------------------------------------------------------------------------- #
+def rich_state(**kw):
+    """(state, task ids) with 3 raids (Woods/Interchange/Customs), mixed accepted/new quests."""
+    from tarkov_helper.models import MapInfo, Objective, Progress, Task
+    maps = [MapInfo(f"m_{n}", n.title(), n) for n in ("woods", "interchange", "customs", "shoreline")]
+
+    def obj(tid, n, desc, maps_=(), typ="shoot", count=1, zones=(), keys=()):
+        return Objective(f"{tid}_o{n}", tid, typ, desc, list(maps_), count=count, zones=list(zones),
+                         required_keys=[[ItemRef(k, k.replace("k_", "").title() + " key")] for k in keys])
+
+    long = "Test Drive - Part 1: Fuel the Experimental Machine With the Meticulously Gathered Alloy Components"
+    tasks = [
+        Task("q_picnic", "Shootout Picnic", "shootout picnic", "prapor", "woods", objectives=[
+            obj("q_picnic", 1, "Eliminate Scavs on Woods", ["woods"], count=4),
+            obj("q_picnic", 2, "Locate the sawmill foreman's hidden stash", ["woods"], "visit", zones=["Sawmill, behind the old shed"])]),
+        Task("q_long", long, "long", "mechanic", "woods", objectives=[
+            obj("q_long", 1, "Stash 3 Gas analyzers inside the old UAZ at the Woods checkpoint", ["woods"], "plant", 3,
+                zones=["UAZ at the checkpoint"])]),
+        Task("q_hunt", "The Huntsman Path - Secured Perimeter", "hunt", "jaeger", "woods", objectives=[
+            obj("q_hunt", 1, "Mark the shed by the lake with an MS2000 Marker", ["woods"], "mark", zones=["Lake shed"], keys=["k_lake"])]),
+        Task("q_new", "Gunsmith - Part 1", "gs1", "skier", "woods", objectives=[
+            obj("q_new", 1, "Eliminate Scavs from 100 meters on Woods", ["woods"], count=5)]),
+        Task("q_exh", "Exhaust Control Procedures", "exh", "ragman", "interchange", objectives=[
+            obj("q_exh", 1, "Find the stolen cargo in a Kiba Arms outlet", ["interchange"], "findItem"),
+            obj("q_exh", 2, "Hand over the found items", ["interchange"], "giveItem")]),
+        Task("q_kiba", "Kiba Arms Outlet Infiltration and Liquidation", "kiba", "mechanic", "interchange", objectives=[
+            obj("q_kiba", 1, "Locate the Goshan cash register", ["interchange"], "visit", zones=["Goshan"]),
+            obj("q_kiba", 2, "Eliminate PMC operatives on Interchange", ["interchange"], count=3)]),
+        Task("q_sani", "Sanitary Standards - Part 2", "sani", "therapist", "interchange", objectives=[
+            obj("q_sani", 1, "Locate the pharmacy in Goshan", ["interchange"], "visit")]),
+        Task("q_chk", "Checking", "chk", "prapor", "customs", objectives=[
+            obj("q_chk", 1, "Find the data in dorm room 220", ["customs"], "findItem", keys=["k_dorm220"])]),
+        Task("q_psc", "Punishment - Part 1", "psc", "peacekeeper", "customs", objectives=[
+            obj("q_psc", 1, "Eliminate Scavs on Customs", ["customs"], count=7)]),
+        Task("q_any", "Loyalty Buyout", "loy", "therapist", None, objectives=[
+            obj("q_any", 1, "Hand over 4 Salewa FAK", [], "giveItem", 4)]),
+        Task("q_done", "Debut", "debut", "prapor", None, objectives=[obj("q_done", 1, "Kill scavs", [], count=5)]),
+    ]
+    snap = Snapshot(tasks=tasks, maps=maps, traders=["prapor", "therapist", "skier", "peacekeeper", "mechanic",
+                                                      "ragman", "jaeger"])
+
+    def step(tid, n, text, zone="", tip=""):
+        t = next(x for x in tasks if x.id == tid)
+        return RaidStep("objective", text, tid, f"{tid}_o{n}", t.name, zone, tip=tip)
+
+    def plan(snapshot, profile, progress, *_a, **_k):
+        r1 = RaidPlan(1, "woods", "Woods", task_ids=["q_picnic", "q_long", "q_hunt", "q_new"], bring=[
+            BringItem(ItemRef("k_lake", "Lake shed key"), 1, "key", ["q_hunt"], owned=False),
+            BringItem(ItemRef("k_x", "ZB-014 key"), 1, "key", ["q_new"], owned=True),
+            BringItem(ItemRef("m", "MS2000 Marker"), 1, "marker", ["q_hunt"]),
+            BringItem(ItemRef("g", "Gas analyzer"), 3, "plant", ["q_long"])],
+            steps=[step("q_picnic", 1, "Eliminate Scavs on Woods", tip="Sawmill and the lake are the busiest Scav spots."),
+                   step("q_picnic", 2, "Locate the sawmill foreman's hidden stash", "Sawmill, behind the old shed"),
+                   step("q_long", 1, "Stash 3 Gas analyzers inside the old UAZ at the Woods checkpoint", "UAZ at the checkpoint",
+                        tip="The UAZ is the green one next to the checkpoint barrier."),
+                   step("q_hunt", 1, "Mark the shed by the lake with an MS2000 Marker", "Lake shed"),
+                   step("q_new", 1, "Eliminate Scavs from 100 meters on Woods"),
+                   RaidStep("extract", "Extract at Outskirts or Scav Checkpoint"),
+                   RaidStep("turnin", "Hand in", "q_exh", None, "Exhaust Control Procedures"),
+                   RaidStep("turnin", "Hand in", "q_chk", None, "Checking"),
+                   RaidStep("turnin", "Hand in", "q_sani", None, "Sanitary Standards - Part 2"),
+                   RaidStep("collect", "3x Salewa FAK (FIR)"), RaidStep("collect", "2x Bolts (FIR)")],
+            notes=["NOTE: New quests (unlocked by earlier turn-ins; accept them first): Skier: Gunsmith - Part 1",
+                   "WARNING: Shturman spawns near the sawmill"])
+        r2 = RaidPlan(2, "interchange", "Interchange", task_ids=["q_exh", "q_kiba", "q_sani"], steps=[
+            step("q_exh", 1, "Find the stolen cargo in a Kiba Arms outlet"),
+            step("q_exh", 2, "Hand over the found items"),
+            step("q_kiba", 1, "Locate the Goshan cash register", "Goshan"),
+            step("q_kiba", 2, "Eliminate PMC operatives on Interchange"),
+            step("q_sani", 1, "Locate the pharmacy in Goshan"),
+            RaidStep("extract", "Extract at Emercom")])
+        r3 = RaidPlan(3, "customs", "Customs", task_ids=["q_chk", "q_psc"], bring=[
+            BringItem(ItemRef("k_dorm220", "Dorm room 220 key"), 1, "key", ["q_chk"], owned=False)], steps=[
+            step("q_chk", 1, "Find the data in dorm room 220"),
+            step("q_psc", 1, "Eliminate Scavs on Customs"),
+            RaidStep("extract", "Extract at ZB-1011")])
+        return [r1, r2, r3]
+
+    st = make_state(snap, plan_route=plan, **kw)
+    p = st.progress
+    p.started |= {"q_picnic", "q_long", "q_hunt", "q_exh", "q_kiba", "q_chk", "q_psc", "q_any"}
+    p.completed.add("q_done")
+    p.objective_counts["q_picnic_o1"] = 2
+    p.objective_counts["q_psc_o1"] = 3
+    p.objectives_done.add("q_exh_o1")
+    st.db.save_progress(p)
+    st.replan()
+    return st

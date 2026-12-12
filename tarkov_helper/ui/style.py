@@ -11,7 +11,37 @@ BG_ALT = "#1a1a1a"
 BG_PANEL = "#202020"
 BORDER = "#333333"
 TEXT = "#d8d4c8"
-TEXT_DIM = "#8a867a"
+TEXT_DIM = "#9a968a"
+CARD_BG = "#1c1c1c"
+KEY_YELLOW = "#e0c060"
+
+TRADER_COLORS = {
+    "prapor": "#7c8f4e", "therapist": "#d98aa0", "skier": "#5f9bd1", "peacekeeper": "#4a86c8",
+    "mechanic": "#e0954a", "ragman": "#b57edc", "jaeger": "#8c6a45", "fence": "#a0a0a0",
+    "ref": "#4fbfb0", "lightkeeper": "#e0d060",
+}
+
+
+def trader_color(name: str | None) -> str:
+    return TRADER_COLORS.get((name or "").lower(), ACCENT)
+
+
+def trader_label(name: str | None) -> str:
+    return (name or "?").replace("-", " ").title()
+
+
+def chip_style(kind: str = "item", color: str | None = None) -> str:
+    """Inline QSS for a small pill label. kind: key|item|trader|warn|plain."""
+    fg, bg, bd = {
+        "key": (KEY_YELLOW, "#3a3216", "#6b5a22"),
+        "warn": ("#f0b070", "#3a2616", "#7a4a22"),
+        "item": (TEXT, "#2a2a2a", "#444444"),
+        "plain": (TEXT, "#262626", BORDER),
+    }.get(kind, (TEXT, "#2a2a2a", "#444444"))
+    if kind == "trader" and color:
+        fg, bg, bd = color, "#262626", color
+    return (f"QLabel {{ color: {fg}; background: {bg}; border: 1px solid {bd}; border-radius: 9px; "
+            f"padding: 1px 8px; font-size: 12px; }}")
 GOOD = "#7fae6a"
 BAD = "#c0675a"
 
@@ -57,6 +87,22 @@ QScrollBar::handle:vertical:hover {{ background: {ACCENT}; }}
 QScrollBar:horizontal {{ background: {BG}; height: 10px; }}
 QScrollBar::handle:horizontal {{ background: #3c3c3c; border-radius: 4px; min-width: 24px; }}
 QScrollBar::add-line, QScrollBar::sub-line {{ width: 0; height: 0; }}
+QFrame#questCard {{ background: {CARD_BG}; border: 1px solid {BORDER}; border-radius: 8px; }}
+QFrame#questCard:hover {{ border-color: {ACCENT}; }}
+QFrame#questCard[done="true"] {{ background: #171717; }}
+QFrame#questCard QWidget {{ background: transparent; }}
+QLabel#cardTitle {{ font-size: 14px; font-weight: 700; }}
+QLabel#cardTitle[done="true"] {{ color: {TEXT_DIM}; }}
+QLabel#mapHeader {{ font-size: 15px; font-weight: 600; color: {ACCENT_HI}; border-bottom: 1px solid {BORDER}; padding: 4px 0 2px 0; }}
+QLabel#sectionTitle {{ font-size: 12px; font-weight: 600; color: {TEXT_DIM}; text-transform: uppercase; }}
+QLabel#bigTitle {{ font-size: 24px; font-weight: 700; color: {ACCENT_HI}; }}
+QPushButton#chipBtn {{ padding: 4px 12px; border-radius: 12px; background: {BG_ALT}; }}
+QPushButton#chipBtn:checked {{ background: {ACCENT}; color: #101010; border-color: {ACCENT_HI}; font-weight: 600; }}
+QPushButton#seg {{ border-radius: 0; padding: 5px 14px; }}
+QPushButton#seg:checked {{ background: {ACCENT}; color: #101010; font-weight: 600; }}
+QPushButton#mini {{ padding: 1px 8px; font-size: 12px; }}
+QPushButton#mini:checked {{ color: {ACCENT_HI}; border-color: {ACCENT}; }}
+QScrollArea {{ border: none; }}
 QToolTip {{ background: {BG_PANEL}; color: {TEXT}; border: 1px solid {ACCENT}; }}
 QMenu {{ background: {BG_ALT}; border: 1px solid {BORDER}; }}
 QMenu::item:selected {{ background: {ACCENT}; color: #101010; }}
