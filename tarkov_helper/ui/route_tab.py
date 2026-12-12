@@ -284,7 +284,7 @@ class RouteTab(QWidget, RefreshMixin):
             lbl.setToolTip("Click to open the Found-in-raid items tab")
             lbl.clicked.connect(self.fir_requested)
             self.collect_lbl = lbl
-            self._section("Found-in-raid items to collect", lbl)
+            self._section("Items to hand in (found in raid where marked)", lbl)
 
         notes = [n if n.upper().startswith(("NOTE", "WARNING")) else f"NOTE: {n}" for n in raid.notes]
         notes += ["NOTE: " + s.text for s in raid.steps if s.kind == "note"]
