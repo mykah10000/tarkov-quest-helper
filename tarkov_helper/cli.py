@@ -44,10 +44,14 @@ def _profile(db, args):
 
 
 def cmd_sync(args) -> int:
+    from tarkov_helper.config import load_settings
     from tarkov_helper.data.db import Database
     from tarkov_helper.data.sync import sync
+    settings = load_settings(args.settings)
     db = Database(args.db)
-    res = sync(db, force=args.force, with_wiki=args.wiki, allow_wiki_fallback=args.wiki_fallback)
+    res = sync(db, force=args.force, with_wiki=args.wiki, allow_wiki_fallback=args.wiki_fallback,
+               tasks_refresh_hours=settings.tasks_refresh_hours,
+               prices_refresh_minutes=settings.prices_refresh_minutes)
     for m in res.messages:
         print(m)
     print(f"tasks={res.tasks} items={res.items} maps={res.maps} wiki={res.wiki} "
