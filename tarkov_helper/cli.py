@@ -124,6 +124,11 @@ def cmd_gui(args) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")  # ₽ and em dashes on Windows consoles
+        except (AttributeError, ValueError):
+            pass
     p = argparse.ArgumentParser(prog="tarkov_helper", description="Escape from Tarkov quest router")
     p.add_argument("--db", type=Path, default=DEFAULT_DB)
     p.add_argument("--settings", type=Path, default=DEFAULT_SETTINGS)
