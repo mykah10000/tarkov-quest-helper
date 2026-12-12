@@ -59,6 +59,7 @@ class RaidCard(QWidget):
         self.header.setObjectName("cardHeader")
         self.map_lbl = QLabel("No route")
         self.map_lbl.setObjectName("title")
+        self.map_lbl.setWordWrap(True)   # long map names wrap instead of widening the card
         self.prev_btn = QPushButton("◀")
         self.next_btn = QPushButton("▶")
         self.ct_btn = QPushButton("Click-through")

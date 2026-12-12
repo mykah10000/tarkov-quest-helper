@@ -198,3 +198,40 @@ def test_window_placement_and_screen_settings(tmp_path):
     w.show()
     w.close()
     assert fired
+
+
+def test_long_text_does_not_widen_windows(tmp_path):
+    """Regression: a long unwrapped label made the main window span all monitors."""
+    import os
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    from PySide6.QtWidgets import QApplication, QLabel
+    app = QApplication.instance() or QApplication([])
+    from tarkov_helper.config import Settings
+    from tarkov_helper.data.db import Database
+    from tarkov_helper.ui.main_window import MainWindow
+    from tarkov_helper.ui.raid_card import RaidCard
+    from tarkov_helper.ui.state import AppState
+    st = AppState(Database(":memory:"), Settings(), tmp_path / "s.json")
+    w = MainWindow(st)
+    card = RaidCard(st)
+    long_text = ", ".join(f"Some Very Long Quest Name Number {i}" for i in range(80))
+    for top in (w, card):
+        for lbl in top.findChildren(QLabel):
+            if lbl.wordWrap() or not lbl.text():
+                lbl.setText(long_text)
+    for lbl in (w.route_tab.subtitle, card.map_lbl):
+        lbl.setText(long_text)
+    w.show()          # layouts only account for children once shown (offscreen platform)
+    card.show()
+    app.processEvents()
+    try:
+        assert w.minimumSizeHint().width() < 1000
+        assert card.minimumSizeHint().width() <= 400
+        # a saved geometry spanning several monitors is not restored
+        st.settings.main_window_geometry = [-1000, 100, 4000, 700]
+        w.restore_placement()
+        assert w.width() <= 1920
+    finally:
+        w.close_to_tray = True
+        w.hide()
+        card.hide()

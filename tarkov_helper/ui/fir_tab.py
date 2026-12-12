@@ -20,6 +20,7 @@ class FirTab(QWidget, RefreshMixin):
         self.missing_only = QCheckBox("Only missing")
         self.summary = QLabel("")
         self.summary.setObjectName("dim")
+        self.summary.setWordWrap(True)
         top = QHBoxLayout()
         top.addWidget(self.missing_only)
         top.addStretch(1)

@@ -81,6 +81,7 @@ class MapView(QWidget):
         self.scene_.setParent(self.view)   # the view must be destroyed first
         self.status = QLabel("")
         self.status.setObjectName("dim")
+        self.status.setWordWrap(True)
         self.fit_btn = QPushButton("Fit")
         self.fit_btn.setToolTip("Zoom to the highlighted places (or the whole map)")
         self.fit_btn.clicked.connect(self.fit)

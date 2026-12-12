@@ -25,6 +25,7 @@ class RouteTab(QWidget, RefreshMixin):
         self.title.setObjectName("title")
         self.subtitle = QLabel("")
         self.subtitle.setObjectName("dim")
+        self.subtitle.setWordWrap(True)
         self.bring_list = QListWidget()
         self.bring_list.setMaximumHeight(130)
         self.steps = StepListWidget(state)

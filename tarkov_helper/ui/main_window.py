@@ -84,7 +84,14 @@ class MainWindow(QMainWindow):
     def restore_placement(self) -> None:
         from tarkov_helper.ui import screens
         g = self.state.settings.main_window_geometry
+        fits = False
         if g and len(g) == 4 and screens.rect_visible(g):
+            from PySide6.QtCore import QPoint
+            from PySide6.QtGui import QGuiApplication
+            sc = QGuiApplication.screenAt(QPoint(g[0] + g[2] // 2, g[1] + 10)) or screens.primary()
+            avail = sc.availableGeometry()
+            fits = g[2] <= avail.width() + 16 and g[3] <= avail.height() + 16   # never restore a window wider than its screen
+        if fits:
             self.setGeometry(*g)
         else:
             self.place_default()

@@ -81,6 +81,7 @@ class GuideWindow(QWidget):
         self.tabs.addTab(self.map_view, "Map")
         self.hint = QLabel("Esc closes · Up/Down changes step")
         self.hint.setObjectName("dim")
+        self.hint.setWordWrap(True)
         self.grip = QSizeGrip(self)
 
         split = QSplitter()

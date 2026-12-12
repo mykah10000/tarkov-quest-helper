@@ -43,6 +43,7 @@ class QuestsTab(QWidget, RefreshMixin):
         self.lk_cb = QCheckBox("Lightkeeper")
         self.count_lbl = QLabel("")
         self.count_lbl.setObjectName("dim")
+        self.count_lbl.setWordWrap(True)
 
         top = QHBoxLayout()
         for w in (self.trader_cb, self.status_cb, self.search, self.kappa_cb, self.lk_cb, self.count_lbl):
