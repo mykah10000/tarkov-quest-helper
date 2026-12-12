@@ -1,0 +1,126 @@
+"""GUI entry point: run_gui(db_path, settings_path). Owner: UI worker."""
+from __future__ import annotations
+
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
+
+from tarkov_helper.config import Settings
+from tarkov_helper.data.db import Database
+from tarkov_helper.ui.hotkeys import GlobalHotkeys
+from tarkov_helper.ui.main_window import MainWindow
+from tarkov_helper.ui.raid_card import RaidCard
+from tarkov_helper.ui.state import AppState
+from tarkov_helper.ui.style import apply_style, make_app_icon
+
+
+@dataclass
+class GuiContext:
+    app: QApplication
+    state: AppState
+    window: MainWindow
+    card: RaidCard
+    hotkeys: GlobalHotkeys
+    tray: QSystemTrayIcon | None
+    quit_action: Any = None
+
+
+def _load_settings(settings_path: Path) -> Settings:
+    try:
+        from tarkov_helper.config import load_settings
+        return load_settings(settings_path)
+    except NotImplementedError:
+        return Settings()
+    except Exception:
+        return Settings()
+
+
+def build_gui(db_path="data/tarkov.db", settings_path="data/settings.json", *,
+              register_hotkeys: bool = True, with_tray: bool = True, **state_kwargs) -> GuiContext:
+    app = QApplication.instance() or QApplication(sys.argv)
+    app.setApplicationName("Tarkov Quest Helper")
+    app.setQuitOnLastWindowClosed(False)
+    apply_style(app)
+    icon = make_app_icon()
+    app.setWindowIcon(icon)
+
+    settings_path = Path(settings_path)
+    db = Database(db_path)
+    settings = _load_settings(settings_path)
+    state = AppState(db, settings, settings_path, **state_kwargs)
+    state.load()
+
+    window = MainWindow(state)
+    card = RaidCard(state)
+    window.raid_card_requested.connect(card.show_card)
+
+    hotkeys = GlobalHotkeys(app)
+    hotkeys.registration_failed.connect(
+        lambda name, text, why: state.message.emit(f"Hotkey {text or name} not registered: {why}"))
+
+    def on_hotkey(name: str) -> None:
+        if name == "toggle_raid_card":
+            card.toggle()
+        elif name in ("ocr_profile", "ocr_trader"):
+            state.request(name)
+    hotkeys.triggered.connect(on_hotkey)
+    state.settings_changed.connect(lambda: hotkeys.register_all(state.settings.hotkeys))
+    if register_hotkeys:
+        hotkeys.register_all(settings.hotkeys)
+
+    tray = None
+    quit_action = None
+    if with_tray and QSystemTrayIcon.isSystemTrayAvailable():
+        tray = QSystemTrayIcon(icon, app)
+        menu = QMenu()
+        menu.addAction("Show window", window.show_and_raise)
+        menu.addAction("Toggle raid card", card.toggle)
+        quit_action = menu.addAction("Quit")
+        quit_action.triggered.connect(lambda: _quit(ctx))
+        tray.setContextMenu(menu)
+        tray.setToolTip("Tarkov Quest Helper")
+        tray.activated.connect(lambda reason: window.show_and_raise()
+                               if reason == QSystemTrayIcon.ActivationReason.Trigger else None)
+        tray.show()
+        window.close_to_tray = True
+        state._tray_menu = menu  # keep alive
+
+    ctx = GuiContext(app, state, window, card, hotkeys, tray, quit_action)
+
+    # ===================== integration hooks (lead plugs in here) =====================
+    # 1. Log watcher (runs in its own thread). Post events to the GUI thread safely:
+    #       watcher = LogWatcher(Path(settings.log_root) or detect_log_root(),
+    #                            callback=state.event_received.emit)   # queued -> handle_log_event
+    #       watcher.start();  state.set_log_status("log watcher: running")
+    #    Stop it in `_quit` / app.aboutToQuit.
+    # 2. Sync timer: QTimer calling data.sync.sync(db) (prices_only=True every
+    #    settings.prices_refresh_minutes, full every tasks_refresh_hours), then state.load().
+    #    Also set state.hooks["sync_now"] = lambda: ...
+    # 3. OCR handlers: state.hooks["ocr_profile"], ["ocr_trader"], ["ocr_calibrate"]
+    #    (hotkeys ocr_profile/ocr_trader call state.request(name) -> the same hooks).
+    # 4. Log-folder auto-detect: state.hooks["detect_log_root"] = config.detect_log_root
+    #    (the Settings tab falls back to calling it directly when no hook is set).
+    # ===================================================================================
+    return ctx
+
+
+def _quit(ctx: GuiContext) -> None:
+    ctx.card.remember_geometry()
+    ctx.state.save_settings()
+    ctx.hotkeys.close()
+    ctx.window.close_to_tray = False
+    if ctx.tray is not None:
+        ctx.tray.hide()
+    ctx.app.quit()
+
+
+def run_gui(db_path="data/tarkov.db", settings_path="data/settings.json") -> int:
+    ctx = build_gui(db_path, settings_path)
+    ctx.app.aboutToQuit.connect(ctx.hotkeys.close)
+    ctx.window.show()
+    code = ctx.app.exec()
+    ctx.state.db.close()
+    return code
