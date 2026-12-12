@@ -67,7 +67,9 @@ def _allowed_maps(task: Task, o: Objective) -> list[str] | None:
 
 def _remaining_map_objs(task: Task, sp: Progress) -> list[Objective]:
     return [o for o in task.objectives
-            if o.is_map_bound and not o.optional and o.id not in sp.objectives_done]
+            if o.is_map_bound and not o.optional and o.id not in sp.objectives_done
+            and not (o.type in ("findQuestItem", "findItem") and _allowed_maps(task, o) is None)]
+    # ^ "Obtain 1 Dorm room 303 key" with no map: a hand-over you buy or find anywhere, not map work
 
 
 def _dependency(task: Task, o: Objective) -> str | None:
@@ -112,22 +114,48 @@ def _tip(wiki: dict[str, WikiInfo] | None, task_id: str) -> str:
 
 # --------------------------------------------------------------------------- #
 class _Sim:
-    def __init__(self, snapshot: Snapshot, profile: Profile, progress: Progress):
+    def __init__(self, snapshot: Snapshot, profile: Profile, progress: Progress,
+                 active_only: bool = False):
         self.snapshot = snapshot
         self.graph = QuestGraph(snapshot)
-        self.profile = dataclasses.replace(profile, owned_keys=set(profile.owned_keys))
+        self.profile = dataclasses.replace(profile, owned_keys=set(profile.owned_keys),
+                                           trader_levels=dict(profile.trader_levels))
         self.sp = copy.deepcopy(progress)
+        _infer_prereqs_done(self.graph, self.sp)
         self.xp = _xp_for_level(profile.level)
         self.maps = snapshot.map_by_name()
+        # "active only": plan the quests you've accepted, plus ones the route itself unlocks
+        # (you accept those when turning in). Quests you could accept but haven't come later.
+        self.active_only = active_only and bool(self.sp.started - self.sp.completed - self.sp.failed)
+        self.strict = self.active_only
+        self.accepted0 = set(progress.started)
+        self.provisional: set[str] = set()   # "completed" in the plan but still waiting on FIR items
+        if self.active_only:
+            _raise_trader_levels(self.graph, self.sp, self.profile)
+        self.not_accepted = ({t.id for t in self.graph.available(self.profile, self.sp)} - self.sp.started
+                             if self.active_only else set())
 
     def add_xp(self, amount: int) -> None:
         self.xp += amount
         self.profile.level = _level_for_xp(self.xp, self.profile.level)
 
     def available(self) -> list[Task]:
-        return self.graph.available(self.profile, self.sp)
+        avail = self.graph.available(self.profile, self.sp)
+        ids = {t.id for t in avail}
+        # a quest you've already accepted is unlocked, whatever the saved profile says
+        avail += [t for tid in sorted(self.sp.started - self.sp.completed - self.sp.failed - ids)
+                  if (t := self.graph.tasks.get(tid)) is not None]
+        if self.active_only:
+            avail = [t for t in avail if t.id not in self.not_accepted]
+        if self.provisional:
+            # follow-ups of quests still waiting on found-in-raid items aren't unlocked yet
+            avail = [t for t in avail if not any(r.task_id in self.provisional for r in t.prereqs)]
+        return avail
 
     def finish(self, task: Task) -> None:
+        if self.strict and any(fir and self.sp.item_have.get(ref.id, 0) < need
+                               for ref, need, fir in hand_in_needs(task, include_non_fir=False)):
+            self.provisional.add(task.id)
         self.sp.completed.add(task.id)
         self.sp.started.add(task.id)
         self.add_xp(task.experience)
@@ -196,10 +224,42 @@ MAX_COLLECT_SHOWN = 5
 CURRENCIES = {"roubles", "rouble", "dollars", "euros"}   # keep each raid doable; the rest roll into later raids
 
 
+def _raise_trader_levels(graph: QuestGraph, sp: Progress, profile: Profile) -> None:
+    """An accepted quest that needs Skier LL2 proves Skier is at least LL2."""
+    for tid in sp.started:
+        t = graph.tasks.get(tid)
+        if t is None:
+            continue
+        for r in t.trader_reqs:
+            if r.requirement_type == "level" and r.trader:
+                cur = profile.trader_levels.get(r.trader, 1)
+                if int(r.value) > cur:
+                    profile.trader_levels[r.trader] = int(r.value)
+
+
+def _infer_prereqs_done(graph: QuestGraph, sp: Progress) -> None:
+    """A quest you've started proves its "complete" prerequisites are done (logs may not go back far enough)."""
+    stack = [tid for tid in sp.started if tid not in sp.completed and tid not in sp.failed]
+    seen: set[str] = set()
+    while stack:
+        t = graph.tasks.get(stack.pop())
+        if t is None or t.id in seen:
+            continue
+        seen.add(t.id)
+        for req in t.prereqs:
+            if (req.statuses or ["complete"]) == ["complete"] and req.task_id in graph.tasks \
+                    and req.task_id not in sp.completed and req.task_id not in sp.failed:
+                sp.completed.add(req.task_id)
+                sp.started.add(req.task_id)
+                stack.append(req.task_id)
+
+
 def plan_route(snapshot: Snapshot, profile: Profile, progress: Progress, n_raids: int = 10,
                wiki: dict[str, WikiInfo] | None = None,
-               max_objectives: int = MAX_OBJECTIVES_PER_RAID) -> list[RaidPlan]:
-    sim = _Sim(snapshot, profile, progress)
+               max_objectives: int = MAX_OBJECTIVES_PER_RAID,
+               active_only: bool = False) -> list[RaidPlan]:
+    """Raid-by-raid route. ``active_only``: start from the quests you've accepted (when any are known)."""
+    sim = _Sim(snapshot, profile, progress, active_only=active_only)
     raids: list[RaidPlan] = []
     pending: list[Task] = []  # tasks finished with no (more) map work, waiting for a turn-in slot
 
@@ -219,6 +279,18 @@ def plan_route(snapshot: Snapshot, profile: Profile, progress: Progress, n_raids
         if raids:
             flush_turnins(raids[-1])
         plan = _plan_one_raid(sim, len(raids) + 1, wiki, max_objectives)
+        if plan is None and sim.active_only:
+            # accepted quests are done: carry on with quests you can accept now
+            sim.active_only = False
+            plan = _plan_one_raid(sim, len(raids) + 1, wiki, max_objectives)
+            if plan is not None:
+                fresh = [sim.graph.tasks[t] for t in plan.task_ids if t in sim.not_accepted]
+                if fresh:
+                    by_trader: dict[str, list[str]] = {}
+                    for t in fresh:
+                        by_trader.setdefault(_trader_name(t), []).append(t.name)
+                    plan.notes.insert(0, "Accept first: " + "; ".join(
+                        f"{tr}: {', '.join(names)}" for tr, names in by_trader.items()))
         if plan is None:
             blocked = _blocked_plan(sim, len(raids) + 1)
             if pending and not raids:
@@ -305,6 +377,15 @@ def _plan_one_raid(sim: _Sim, index: int, wiki: dict[str, WikiInfo] | None,
             plan.task_ids.append(t.id)
     if not extract_obj_in_plan:
         plan.steps.append(RaidStep("extract", "Extract."))
+    if sim.strict:
+        new = [sim.graph.tasks[tid] for tid in plan.task_ids
+               if tid not in sim.accepted0 and tid not in sim.not_accepted]
+        if new:
+            by_trader: dict[str, list[str]] = {}
+            for t in new:
+                by_trader.setdefault(_trader_name(t), []).append(t.name)
+            plan.notes.insert(0, "New quests (unlocked by earlier turn-ins; accept them first): " + "; ".join(
+                f"{tr}: {', '.join(names)}" for tr, names in by_trader.items()))
 
     # apply progress
     for t, o in chosen:
@@ -369,8 +450,13 @@ def _contribution(sim: _Sim, task: Task, o: Objective) -> float:
     return val
 
 
+ACCEPTED_BONUS = 2.0   # per accepted quest a raid works on: do what you've already picked up
+
+
 def _score(sim: _Sim, chosen: list[tuple[Task, Objective]]) -> float:
     total = sum(_contribution(sim, t, o) for t, o in chosen)
+    if sim.strict:
+        total += ACCEPTED_BONUS * len({t.id for t, _ in chosen if t.id in sim.accepted0})
     seen: set[str] = set()
     for _, o in chosen:
         for alts in o.required_keys:

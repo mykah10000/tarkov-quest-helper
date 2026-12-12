@@ -219,11 +219,21 @@ def _maps_in(raw: str) -> list[str]:
     s = _FILE_LINK.sub("", s)
     s = re.sub(r"\[\[([^\]|#]*)(?:#[^\]|]*)?(?:\|[^\]]*)?\]\]", keep, s)
     s = _strip_templates(s)
+    text = _TAG.sub("", s)
     out: list[str] = []
-    for m in _MAP_RE.finditer(_TAG.sub("", s)):
+    transit_only: set[str] = set()   # "the Woods transit on Lighthouse": Woods is a destination, not the map
+    plain: set[str] = set()
+    for m in _MAP_RE.finditer(text):
         n = MAP_NAMES[m.group(1)]
         if n not in out:
             out.append(n)
+        if re.match(r"\s+(transit|transition)", text[m.end():], re.I):
+            transit_only.add(n)
+        else:
+            plain.add(n)
+    dropped = transit_only - plain
+    if dropped and len(out) > len(dropped):
+        out = [n for n in out if n not in dropped]
     return out
 
 

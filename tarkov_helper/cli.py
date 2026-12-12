@@ -65,17 +65,17 @@ def cmd_sync(args) -> int:
     return 0 if res.ok else 1
 
 
-def _route(db, profile, n):
+def _route(db, profile, n, active_only=True):
     from tarkov_helper.planner.router import plan_route
     snap = db.load_snapshot()
-    return snap, plan_route(snap, profile, db.load_progress(), n, db.load_all_wiki())
+    return snap, plan_route(snap, profile, db.load_progress(), n, db.load_all_wiki(), active_only=active_only)
 
 
 def cmd_route(args) -> int:
     from tarkov_helper.planner.router import format_route
     db = _open(args)
     profile = _profile(db, args)
-    _, raids = _route(db, profile, args.raids)
+    _, raids = _route(db, profile, args.raids, not getattr(args, "all_quests", False))
     print(format_route(raids))
     return 0
 
@@ -157,6 +157,8 @@ def main(argv: list[str] | None = None) -> int:
         c.add_argument("--level", type=int)
         c.add_argument("--roubles", type=int)
         c.add_argument("--raids", type=int, default=10)
+        c.add_argument("--all-quests", action="store_true",
+                       help="plan every quest you could take, not just the ones you've accepted")
         if name == "fir":
             c.add_argument("--missing", action="store_true")
         if name == "shop":

@@ -20,6 +20,7 @@ class Settings(_Serializable):
     tasks_refresh_hours: int = 24
     prices_refresh_minutes: int = 15
     route_length: int = 10
+    route_active_only: bool = True   # plan the quests you've accepted first
     hotkeys: dict[str, str] = field(default_factory=lambda: {
         "toggle_raid_card": "Ctrl+Shift+H",
         "ocr_profile": "Ctrl+Shift+P",

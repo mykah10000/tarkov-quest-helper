@@ -63,7 +63,9 @@ class SettingsTab(QWidget):
         form.addRow("Raid card screen", self.card_screen)
         form.addRow("Main window screen", self.main_screen)
         form.addRow("", self.minimize_to_tray)
+        self.active_only = QCheckBox("Plan the quests I've accepted first (from the game logs)")
         form.addRow("Route length (raids)", self.route_length)
+        form.addRow("", self.active_only)
         form.addRow("Refresh tasks every", self.tasks_hours)
         form.addRow("Refresh prices every", self.prices_min)
         form.addRow("Raid card opacity", self.opacity)
@@ -124,6 +126,7 @@ class SettingsTab(QWidget):
         for name, e in self.hotkeys.items():
             e.setText(s.hotkeys.get(name, ""))
         self.route_length.setValue(s.route_length)
+        self.active_only.setChecked(s.route_active_only)
         self.tasks_hours.setValue(s.tasks_refresh_hours)
         self.prices_min.setValue(s.prices_refresh_minutes)
         self.opacity.setValue(s.raid_card_opacity)
@@ -140,6 +143,7 @@ class SettingsTab(QWidget):
         s.log_root = self.log_root.text().strip()
         s.hotkeys = {**s.hotkeys, **{n: e.text().strip() for n, e in self.hotkeys.items()}}
         s.route_length = self.route_length.value()
+        s.route_active_only = self.active_only.isChecked()
         s.tasks_refresh_hours = self.tasks_hours.value()
         s.prices_refresh_minutes = self.prices_min.value()
         s.raid_card_opacity = round(self.opacity.value(), 2)
@@ -161,13 +165,13 @@ class SettingsTab(QWidget):
         return s
 
     def save(self) -> None:
-        old_len = self.state.settings.route_length
+        old_len = (self.state.settings.route_length, self.state.settings.route_active_only)
         self._move_main = False
         self.apply_to(self.state.settings)
         if self._move_main and hasattr(self.window(), "place_default"):
             self.window().place_default()
         self.state.notify_settings_changed()
-        if self.state.settings.route_length != old_len:
+        if (self.state.settings.route_length, self.state.settings.route_active_only) != old_len:
             self.state.replan()
         self.state.message.emit("Settings saved")
 

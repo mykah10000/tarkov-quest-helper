@@ -189,9 +189,19 @@ def _sync_wiki_primary(db, force, prices_only, with_wiki, client, tasks_refresh_
         res.messages.append(f"tarkov.dev unavailable ({exc}); quests from the wiki, no fresh prices")
         if not need_tasks:
             res.used_cache = True
-    finally:
-        if client is None:
-            api.close()
+
+    if need_tasks and not api_tasks:
+        # GraphQL down: the static JSON mirror still gives every quest's game id, so progress
+        # from the game logs (which uses those ids) lines up with the wiki quests.
+        try:
+            api_tasks = api.fetch_static_tasks()
+            res.messages.append(f"quest ids from tarkov.dev's static mirror ({len(api_tasks)} quests)")
+        except ApiUnavailable as exc:
+            res.messages.append(f"tarkov.dev static mirror unavailable ({exc}); quest ids stay wiki ids")
+        except Exception as exc:  # never fail a sync over the id enrichment
+            res.messages.append(f"tarkov.dev static mirror failed ({exc!r})")
+    if client is None:
+        api.close()
 
     task_map, item_map = merge.load_id_maps(db)
     if need_tasks:
@@ -234,6 +244,9 @@ def _sync_wiki_primary(db, force, prices_only, with_wiki, client, tasks_refresh_
                 if merge.remap_progress(progress, {}, imap):
                     db.save_progress(progress)
 
+    if not need_tasks:
+        _attach_game_ids(db, res, client)
+
     # placeholders so FIR / shopping lists still show names without tarkov.dev
     cur_tasks = tasks if need_tasks else db.load_tasks()
     have_ids = {i.id for i in db.load_items()} if db.count("items") else set()
@@ -255,6 +268,57 @@ def _sync_wiki_primary(db, force, prices_only, with_wiki, client, tasks_refresh_
         res.messages.append("data is up to date")
     res.tasks, res.items, res.maps = db.count("tasks"), db.count("items"), db.count("maps")
     return res
+
+
+def _attach_game_ids(db: Database, res: SyncResult, client=None) -> None:
+    """Cached wiki quests still on wiki ids ("wiki:debut") get their game ids from the static mirror.
+
+    Progress from the game logs uses game ids, so without this nothing you started or finished
+    matches a quest. Retried at most every 12 hours while some quests stay unmatched.
+    """
+    cached = db.load_tasks()
+    if not any(t.id.startswith("wiki:") for t in cached):
+        return
+    last = db.get_meta("game_ids_checked")
+    if last:
+        try:
+            if datetime.now(timezone.utc) - datetime.fromisoformat(last) < timedelta(hours=12):
+                return
+        except ValueError:
+            pass
+    api = client or TarkovDevClient()
+    try:
+        static = api.fetch_static_tasks()
+    except ApiUnavailable as exc:
+        res.messages.append(f"tarkov.dev static mirror unavailable ({exc})")
+        return
+    finally:
+        if client is None:
+            api.close()
+    db.set_meta("game_ids_checked", datetime.now(timezone.utc).isoformat(timespec="seconds"))
+    wiki_only = [t for t in cached if t.id.startswith("wiki:")]
+    taken = {t.id for t in cached}
+    tmap: dict[str, str] = {}
+    for old, new in merge.match_tasks(wiki_only, static).items():
+        if new not in taken:          # two wiki pages for one quest: keep the first
+            tmap[old] = new
+            taken.add(new)
+    if not tmap:
+        return
+    task_map, item_map = merge.load_id_maps(db)
+    task_map.update(tmap)
+    merge.apply_id_maps(cached, tmap, {}, {})
+    for old, new in tmap.items():
+        info = db.load_wiki(old)
+        if info is not None:
+            info.task_id = new
+            db.save_wiki(info)
+    _save_tasks_keep_meta(db, cached)
+    merge.save_id_maps(db, task_map, item_map)
+    progress = db.load_progress()
+    if merge.remap_progress(progress, tmap, {}):
+        db.save_progress(progress)
+    res.messages.append(f"{len(tmap)} quests linked to their game ids (progress from the game logs now matches)")
 
 
 def _save_tasks_keep_meta(db: Database, tasks: list) -> None:

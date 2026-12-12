@@ -8,7 +8,7 @@ from tarkov_helper.models import (
 )
 
 
-def fake_plan_route(snapshot, profile, progress, n_raids=10, wiki=None):
+def fake_plan_route(snapshot, profile, progress, n_raids=10, wiki=None, **_kw):
     done = progress.objectives_done
     r1 = RaidPlan(
         index=1, map="customs", map_name="Customs", task_ids=["t_debut", "t_checking"],

@@ -102,7 +102,8 @@ class AppState(QObject):
         """Recompute route, FIR checklist and shopping list (never raises)."""
         s = self.settings
         route = self._safe("route planner", self._plan_route,
-                           self.snapshot, self.profile, self.progress, s.route_length, self.wiki)
+                           self.snapshot, self.profile, self.progress, s.route_length, self.wiki,
+                           active_only=s.route_active_only)
         self.route = list(route or [])
         fir = self._safe("FIR checklist", self._build_fir,
                          self.snapshot, self.profile, self.progress, self.route)

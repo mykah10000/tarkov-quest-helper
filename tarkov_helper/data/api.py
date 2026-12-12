@@ -354,6 +354,40 @@ class TarkovDevClient:
     def fetch_tasks(self) -> list[Task]:
         return [map_task(t) for t in self._paged(TASKS_QUERY, "tasks", TASKS_PAGE)]
 
+    def fetch_static_tasks(self) -> list[Task]:
+        """Quest ids + names from tarkov.dev's static JSON mirror (json.tarkov.dev).
+
+        Works when the GraphQL API is down. Only identity fields are filled (id, name, wiki link,
+        level, Kappa/Lightkeeper): enough to give wiki quests their real game ids so progress read
+        from the game logs matches. Raises ApiUnavailable on failure.
+        """
+        base = f"https://json.tarkov.dev/{self.game_mode}"
+        try:
+            r = self._http.get(f"{base}/tasks")
+            r.raise_for_status()
+            raw = (r.json().get("data") or {}).get("tasks") or {}
+            r = self._http.get(f"{base}/tasks_en")
+            r.raise_for_status()
+            names = r.json().get("data") or {}
+        except (httpx.HTTPError, ValueError, AttributeError) as exc:
+            raise ApiUnavailable(f"static task list: {exc!r}") from exc
+        out: list[Task] = []
+        for t in (raw.values() if isinstance(raw, dict) else raw):
+            if not isinstance(t, dict) or not t.get("id"):
+                continue
+            name = names.get(t.get("name") or "", t.get("name") or "")
+            if not name or name == t.get("name") and name.endswith(" name"):
+                continue
+            out.append(Task(
+                id=t["id"], name=name, normalized_name=t.get("normalizedName") or "",
+                trader="", min_level=int(t.get("minPlayerLevel") or 1),
+                experience=int(t.get("experience") or 0),
+                kappa_required=bool(t.get("kappaRequired")),
+                lightkeeper_required=bool(t.get("lightkeeperRequired")),
+                wiki_link=t.get("wikiLink") or "",
+            ))
+        return out
+
     def fetch_items(self) -> list[Item]:
         return [map_item(i) for i in self._paged(ITEMS_QUERY, "items", ITEMS_PAGE)]
 
