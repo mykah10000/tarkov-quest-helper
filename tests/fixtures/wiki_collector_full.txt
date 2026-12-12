@@ -1,0 +1,18 @@
+{{Infobox quest
+|given by        =[[Fence]]
+|location        =
+|PMC level       =40
+|LL requirement  =
+|previous        =[[Collector#Requirements|See requirements]]
+|reqkappa        =<font color="red">Yes</font>
+}}
+==Requirements==
+* Reach Loyalty Level 4 with [[Prapor]], [[Therapist]] and [[Jaeger]].
+* Complete the quests:
+** [[Chemical - Part 3]]
+** [[Debut]]
+==Objectives==
+* Hand over the found <font color="red">in raid</font> item: [[Antique axe]]
+* Hand over the found <font color="red">in raid</font> item: [[Axel parrot figurine]]
+==Guide==
+Collect things.

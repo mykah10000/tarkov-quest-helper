@@ -57,6 +57,10 @@ class Database:
         self.conn.execute("INSERT OR REPLACE INTO meta(key, value) VALUES (?, ?)", (key, value))
         self.conn.commit()
 
+    def delete_meta(self, key: str) -> None:
+        self.conn.execute("DELETE FROM meta WHERE key=?", (key,))
+        self.conn.commit()
+
     # ---- static data --------------------------------------------------------
     def save_tasks(self, tasks: Iterable[Task]) -> None:
         with self.conn:

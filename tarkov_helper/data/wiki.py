@@ -15,13 +15,13 @@ import html
 import re
 import time
 from datetime import datetime, timezone
-from typing import Any
+from typing import Any, NamedTuple
 from urllib.parse import quote
 
 import httpx
 
 from tarkov_helper.models import (
-    Objective, Task, TaskRequirement, TraderRequirement, WikiInfo,
+    ItemRef, Objective, Task, TaskRequirement, TraderRequirement, WikiInfo,
 )
 
 API = "https://escapefromtarkov.fandom.com/api.php"
@@ -153,6 +153,7 @@ def parse_wikitext(task_id: str, title: str, wikitext: str) -> WikiInfo:
     # trailing navbox/category lines belong to the last section; drop them
     def prep(name: str) -> str:
         raw = secs.get(name, "")
+        raw = re.sub(r"\{\|.*?\n\|\}", "", raw, flags=re.S)  # wikitables (item lists) are not tips
         raw = re.sub(r"\[\[(?:Category|[a-z]{2,3}(?:-[a-z]+)?):[^\]]*\]\]", "", raw, flags=re.I)
         return clean_block(raw)
     return WikiInfo(
@@ -196,8 +197,6 @@ _MAP_RE = re.compile(r"\b(" + "|".join(sorted(map(re.escape, MAP_NAMES), key=len
 # trader normalizedName -> estimated player level needed for a given loyalty level
 LL_LEVEL = {1: 1, 2: 15, 3: 26, 4: 36}
 
-# Wiki categories that mark non-permanent quests.
-EXCLUDED_CATEGORIES = {"Historical content", "Event content", "Community Goal Quests"}
 # Arena quests (given by "Ref") and test pages are not PvP quests.
 PVP_TRADERS = {"prapor", "therapist", "skier", "peacekeeper", "mechanic", "ragman", "jaeger",
                "fence", "lightkeeper", "btr-driver"}
@@ -396,11 +395,114 @@ def guess_objective(text: str, maps_hint: list[str]) -> dict[str, Any]:
     return res
 
 
+
+# --------------------------------------------------------------------------- #
+# Objective building (shared by quest pages and the Quests overview table)
+# --------------------------------------------------------------------------- #
+# Link targets that are never items (maps, traders, factions, bosses, generic wiki pages).
+NON_ITEM_LINKS = {
+    "scavs", "scav", "pmc", "pmcs", "usec", "bear", "raiders", "rogues", "cultists", "exp",
+    "found in raid", "prapor", "therapist", "skier", "peacekeeper", "mechanic", "ragman", "jaeger",
+    "fence", "lightkeeper", "btr driver", "ref", "tagilla", "reshala", "killa", "glukhar", "shturman",
+    "sanitar", "zryachiy", "kaban", "kollontay", "partisan", "knight", "big pipe", "birdeye", "goons",
+    "the goons", "bosses", "boss", "cultist priest", "legion", "loyalty levels", "hideout", "flea market",
+    "skills", "stash", "quests", "trading", "experience", "game modes", "scav karma", "intelligence center",
+    "the wedge", "wedge", "tarkov", "labyrinth", "arena", "weapon mods", "armor", "headwear", "body armor",
+}
+_KEY_RE = re.compile(r"(?:\bkeys?$|\bkeycard\b|\bkey card\b|\bkey \(|\baccess card\b)", re.I)
+
+
+def _is_item_target(target: str) -> bool:
+    t = target.strip()
+    return bool(t) and t not in MAP_NAMES and t.lower() not in NON_ITEM_LINKS and ":" not in t
+
+
+def is_key_name(name: str) -> bool:
+    return bool(_KEY_RE.search(name.strip()))
+
+
+def wiki_item_ref(target: str) -> ItemRef:
+    return ItemRef(f"wiki-item:{normalize_name(target)}", target.strip())
+
+
+_LINK_FULL = re.compile(r"\[\[([^\]|#]*)(?:#[^\]|]*)?(?:\|[^\]]*)?\]\]")
+
+
+def _item_targets(raw: str) -> list[str]:
+    out: list[str] = []
+    for m in _LINK_FULL.finditer(_FILE_LINK.sub("", raw)):
+        t = m.group(1).strip()
+        if _is_item_target(t) and t not in out:
+            out.append(t)
+    return out
+
+
+def _text_without_links(raw: str) -> str:
+    return clean_text(_LINK_FULL.sub(" ", _FILE_LINK.sub("", raw)))
+
+
+def build_objectives(tid: str, objectives_wikitext: str, task_maps: list[str]) -> list[Objective]:
+    """Top-level bullets (and ``**`` bullets marked Optional) -> Objectives with item refs."""
+    out: list[Objective] = []
+    for raw in objectives_wikitext.splitlines():
+        raw = raw.strip()
+        m = re.match(r"^(\*+)\s*(.*)$", raw)
+        if not m:
+            continue
+        body = m.group(2)
+        text = clean_text(body).strip()
+        if not text:
+            continue
+        optional = bool(re.search(r"\boptional\b", text, re.I))
+        if len(m.group(1)) > 1 and not optional:
+            continue  # detail sub-bullet
+        text = re.sub(r"^\(\s*optional\s*\)\s*", "", text, flags=re.I).strip()
+        o_maps = _maps_in(body)
+        g = guess_objective(text, o_maps)
+        if not o_maps and g["type"] in _MAPPED and len(task_maps) == 1:
+            o_maps = list(task_maps)
+        if g["type"] not in _MAPPED:
+            o_maps = []
+        obj = Objective(
+            id=f"{tid}:{len(out) + 1}", task_id=tid, type=g["type"], description=text, maps=o_maps,
+            optional=optional, count=g["count"], found_in_raid=g["found_in_raid"], target=g["target"],
+        )
+        targets = _item_targets(body)
+        keys = [t for t in targets if is_key_name(t)]
+        others = [t for t in targets if not is_key_name(t)]
+        typ = obj.type
+        if typ == "shoot":
+            obj.count = _count(_text_without_links(body))
+            obj.using_weapon = [t for t in others]
+        elif typ in ("giveItem", "findItem", "sellItem"):
+            obj.count = _count(_text_without_links(body))
+            obj.items = [wiki_item_ref(t) for t in others + keys] if typ != "findItem" else \
+                [wiki_item_ref(t) for t in others]
+            if typ == "findItem":
+                obj.required_keys = [[wiki_item_ref(t)] for t in keys]
+        elif typ == "findQuestItem":
+            if others:
+                obj.quest_item = wiki_item_ref(others[0])
+            obj.required_keys = [[wiki_item_ref(t)] for t in keys]
+        elif typ == "mark":
+            pick = next((t for t in others if re.search(r"marker|ms ?2000", t, re.I)), others[0] if others else None)
+            if pick:
+                obj.marker_item = wiki_item_ref(pick)
+            obj.required_keys = [[wiki_item_ref(t)] for t in keys]
+        elif typ in ("plantItem", "buildWeapon"):
+            obj.items = [wiki_item_ref(t) for t in others[:1]]
+            obj.required_keys = [[wiki_item_ref(t)] for t in keys]
+        else:
+            obj.required_keys = [[wiki_item_ref(t)] for t in keys]
+        out.append(obj)
+    return out
+
+
 # types that only make sense on a specific map
 _MAPPED = {"shoot", "mark", "visit", "extract", "plantItem", "plantQuestItem", "findQuestItem", "useItem"}
 
 
-def parse_quest_page(title: str, wikitext: str):
+def parse_quest_page(title: str, wikitext: str, trader: str | None = None):
     """-> (task, prereq groups, leads_to names) or None when the page isn't a quest.
 
     Prereq groups are unresolved ``[(normalized name, status), ...]`` alternatives; resolve them
@@ -411,7 +513,7 @@ def parse_quest_page(title: str, wikitext: str):
         return None
     norm = normalize_name(title)
     tid = f"wiki:{norm}"
-    trader = normalize_name((_names_list(info.get("given by", "")) or [""])[0])
+    trader = trader or normalize_name((_names_list(info.get("given by", "")) or [""])[0])
     task_maps = _maps_in(info.get("location", ""))
     task = Task(
         id=tid, name=title, normalized_name=norm, trader=trader,
@@ -433,25 +535,7 @@ def parse_quest_page(title: str, wikitext: str):
     for r in req_traders:
         if all(x.trader != r.trader for x in task.trader_reqs):
             task.trader_reqs.append(r)
-    n = 0
-    for raw in secs.get("objectives", "").splitlines():
-        raw = raw.strip()
-        if not re.match(r"^\*(?!\*)", raw):  # top-level bullets only
-            continue
-        text = clean_text(raw.lstrip("*")).strip()
-        if not text:
-            continue
-        n += 1
-        o_maps = _maps_in(raw)
-        g = guess_objective(text, o_maps)
-        if not o_maps and g["type"] in _MAPPED and len(task_maps) == 1:
-            o_maps = list(task_maps)  # objective omits the map but the quest has exactly one
-        if g["type"] not in _MAPPED:
-            o_maps = []
-        task.objectives.append(Objective(
-            id=f"{tid}:{n}", task_id=tid, type=g["type"], description=text, maps=o_maps,
-            count=g["count"], found_in_raid=g["found_in_raid"], target=g["target"],
-        ))
+    task.objectives = build_objectives(tid, secs.get("objectives", ""), task_maps)
     leads = [normalize_name(p) for p in _names_list(info.get("leads to", ""))]
     return task, groups, leads
 
@@ -496,55 +580,166 @@ def _add_prereq(task: Task, prereq_id: str, status: str = "complete") -> None:
         task.prereqs.append(TaskRequirement(prereq_id, [status]))
 
 
-def _category_pages(client: httpx.Client, throttle: bool = True) -> list[tuple[str, str, set[str]]]:
-    """(title, wikitext, categories) for every page in Category:Quests, 50 pages per request."""
-    pages: dict[str, tuple[str, set[str]]] = {}
-    params: dict[str, Any] = {
-        "action": "query", "generator": "categorymembers", "gcmtitle": "Category:Quests",
-        "gcmnamespace": 0, "gcmlimit": 50, "prop": "revisions|categories", "rvprop": "content",
-        "rvslots": "main", "cllimit": "max", "format": "json", "formatversion": 2,
-    }
-    while True:
-        data = _get(params, client, throttle)
-        for p in (data.get("query") or {}).get("pages", []):
-            content, cats = pages.get(p["title"], ("", set()))
-            revs = p.get("revisions") or []
-            if revs:
-                slot = (revs[0].get("slots") or {}).get("main") or {}
-                content = slot.get("content") or revs[0].get("content") or content
-            cats = cats | {c["title"].removeprefix("Category:") for c in p.get("categories", [])}
-            pages[p["title"]] = (content, cats)
-        cont = data.get("continue")
-        if not cont:
-            return [(t, c, k) for t, (c, k) in pages.items()]
-        params = {**params, **cont}
+# --------------------------------------------------------------------------- #
+# Wiki as the primary quest source: the "Quests" overview page is the list of CURRENT quests
+# --------------------------------------------------------------------------- #
+QUESTS_PAGE = "Quests"
 
 
-def is_permanent_pvp(task: Task, categories: set[str], wikitext: str) -> bool:
-    if categories & EXCLUDED_CATEGORIES:
-        return False
-    if task.trader not in PVP_TRADERS or task.name == "Quests":
-        return False
-    loc = parse_infobox(wikitext).get("location", "")
-    return "Arena" not in _links(loc)
+class QuestRow(NamedTuple):
+    name: str
+    trader: str          # normalized
+    order: int           # position in the overview (trader tab order, then table order)
+    objectives: str      # raw wikitext of the objectives cell
 
 
-def wiki_fallback_tasks(client: httpx.Client | None = None, throttle: bool = True) -> list[Task]:
-    """Rough quest graph from Fandom (used only when tarkov.dev is down and no cache exists).
+def parse_quests_overview(wikitext: str) -> list[QuestRow]:
+    """Parse the per-trader tabber tables on the ``Quests`` page."""
+    start = wikitext.find("==List of Quests==")
+    if start < 0:
+        start = 0
+    m_end = re.search(r"\n==[^=]", wikitext[start + 10:])
+    body = wikitext[start: start + 10 + m_end.start()] if m_end else wikitext[start:]
+    traders = [normalize_name(t) for t in re.findall(r"class=wds-tabs__tab-label\|([^\]|]+)\]\]", body)]
+    parts = re.split(r'<div class="wds-tab__content[^>]*>', body)[1:]
+    rows: list[QuestRow] = []
+    seen: set[str] = set()
+    for idx, part in enumerate(parts):
+        trader = traders[idx] if idx < len(traders) else ""
+        for chunk in re.split(r"\n\|-[^\n]*\n", part):
+            cells = [c for c in re.split(r"(?m)^\|(?!\})", chunk)[1:]]
+            if len(cells) < 2:
+                continue
+            link = re.search(r"\[\[([^\]|#]+)", cells[0])
+            if not link:
+                continue
+            name = link.group(1).strip()
+            key = normalize_name(name)
+            if key in seen:
+                continue
+            seen.add(key)
+            rows.append(QuestRow(name, trader, len(rows), cells[1]))
+    return rows
 
-    Quality notes: the wiki has no per-quest player level, so ``min_level`` is estimated from
-    loyalty-level requirements (LL2~15, LL3~26, LL4~36) and propagated along prerequisites.
-    Alternative prerequisites ("A or B") keep only the first one that exists.
+
+def _fetch_quests_overview(client: httpx.Client, throttle: bool = True) -> list[QuestRow]:
+    data = _get({"action": "parse", "page": QUESTS_PAGE, "prop": "wikitext", "format": "json",
+                 "redirects": 1}, client, throttle)
+    if "parse" not in data:
+        raise LookupError("wiki page not found: Quests")
+    wt = data["parse"]["wikitext"]
+    return parse_quests_overview(wt["*"] if isinstance(wt, dict) else wt)
+
+
+def wiki_quest_list(client: httpx.Client | None = None, throttle: bool = True) -> list[tuple[str, str, int]]:
+    """Current quests as ``(name, trader normalized, order)`` from the Quests overview page."""
+    own = client is None
+    c = client or httpx.Client(timeout=60.0, headers={"User-Agent": USER_AGENT})
+    try:
+        return [(r.name, r.trader, r.order) for r in _fetch_quests_overview(c, throttle)]
+    finally:
+        if own:
+            c.close()
+
+
+def fetch_pages(titles: list[str], client: httpx.Client, throttle: bool = True) -> dict[str, tuple[str, str]]:
+    """Wikitext for many titles, 50 per request (redirects followed).
+
+    -> {normalized requested title: (real title, wikitext)}; missing pages are absent.
+    """
+    out: dict[str, tuple[str, str]] = {}
+    for i in range(0, len(titles), 50):
+        batch = titles[i:i + 50]
+        data = _get({"action": "query", "titles": "|".join(batch), "redirects": 1, "prop": "revisions",
+                     "rvprop": "content", "rvslots": "main", "format": "json", "formatversion": 2},
+                    client, throttle)
+        q = data.get("query") or {}
+        back: dict[str, str] = {}  # real title -> requested title
+        for r in (q.get("redirects") or []) + (q.get("normalized") or []):
+            back[r["to"]] = back.get(r["from"], r["from"])
+        for pg in q.get("pages", []):
+            revs = pg.get("revisions") or []
+            if pg.get("missing") or not revs:
+                continue
+            slot = (revs[0].get("slots") or {}).get("main") or {}
+            content = slot.get("content") or revs[0].get("content") or ""
+            requested = back.get(pg["title"], pg["title"])
+            out[normalize_name(requested)] = (pg["title"], content)
+    return out
+
+
+def task_from_overview(row: QuestRow) -> Task:
+    """Minimal Task from an overview row (used when the quest page can't be fetched)."""
+    norm = normalize_name(row.name)
+    tid = f"wiki:{norm}"
+    task = Task(id=tid, name=row.name, normalized_name=norm, trader=row.trader,
+                wiki_link=WIKI_PAGE_URL + quote(row.name.replace(" ", "_"), safe="_()!,'.-"))
+    task.objectives = build_objectives(tid, row.objectives, [])
+    return task
+
+
+def ancestors(tasks: dict[str, Task], roots: list[str]) -> set[str]:
+    """All task ids reachable from ``roots`` through completed-status prerequisites (roots included)."""
+    seen: set[str] = set()
+    stack = list(roots)
+    while stack:
+        tid = stack.pop()
+        if tid in seen or tid not in tasks:
+            continue
+        seen.add(tid)
+        stack.extend(r.task_id for r in tasks[tid].prereqs)
+    return seen
+
+
+def mark_kappa_lightkeeper(tasks: list[Task]) -> None:
+    by_id = {t.id: t for t in tasks}
+    collector = [t.id for t in tasks if t.normalized_name == "collector"]
+    for tid in ancestors(by_id, collector):
+        by_id[tid].kappa_required = True
+    lk_roots = [r.task_id for t in tasks if t.trader == "lightkeeper" for r in t.prereqs]
+    for tid in ancestors(by_id, lk_roots):
+        by_id[tid].lightkeeper_required = True
+
+
+def wiki_quests(client: httpx.Client | None = None, throttle: bool = True,
+                rows: list[QuestRow] | None = None) -> tuple[list[Task], dict[str, WikiInfo]]:
+    """Build the current quest list from the wiki.
+
+    Returns ``(tasks in overview order, {task id: WikiInfo})``. Every quest page is fetched in
+    50-page batches; the Guide/Objectives text is kept so the UI needs no second crawl. A quest
+    whose page is missing falls back to its overview row. Ids are ``wiki:<normalized-name>``
+    (``data.merge`` swaps in tarkov.dev's BSG ids when available).
     """
     own = client is None
     c = client or httpx.Client(timeout=60.0, headers={"User-Agent": USER_AGENT})
     try:
+        rows = rows if rows is not None else _fetch_quests_overview(c, throttle)
+        rows = [r for r in rows if r.trader in PVP_TRADERS]
+        try:
+            pages = fetch_pages([r.name for r in rows], c, throttle)
+        except (httpx.HTTPError, ValueError, KeyError):
+            pages = {}
         parsed = []
-        for title, wt, cats in _category_pages(c, throttle):
-            r = parse_quest_page(title, wt)
-            if r and is_permanent_pvp(r[0], cats, wt):
-                parsed.append(r)
-        return link_quests(parsed)
+        infos: dict[str, WikiInfo] = {}
+        for r in rows:
+            page = pages.get(normalize_name(r.name))
+            res = parse_quest_page(r.name, page[1], trader=r.trader) if page else None
+            if res:
+                task, groups, leads = res
+                if not task.objectives:
+                    task.objectives = build_objectives(task.id, r.objectives, [])
+                infos[task.id] = parse_wikitext(task.id, page[0], page[1])
+            else:
+                task, groups, leads = task_from_overview(r), [], []
+            parsed.append((task, groups, leads))
+        tasks = link_quests(parsed)
+        mark_kappa_lightkeeper(tasks)
+        return tasks, infos
     finally:
         if own:
             c.close()
+
+
+def wiki_fallback_tasks(client: httpx.Client | None = None, throttle: bool = True) -> list[Task]:
+    """Quest graph from the wiki only (see :func:`wiki_quests`)."""
+    return wiki_quests(client, throttle)[0]
