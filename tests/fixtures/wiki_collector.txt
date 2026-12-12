@@ -1,0 +1,18 @@
+{{Infobox quest
+|given by        =[[Fence]]
+|location        =
+|PMC level       =PvP: 40<br/>PvE: 35
+|previous        =[[Collector#Requirements|See requirements]]
+}}
+==Requirements==
+* Reach Loyalty Level 4 with [[Prapor]], [[Therapist]] and [[BTR Driver]].
+* Complete the quests:
+** [[Debut]]
+** [[Luxurious Life]]
+==Objectives==
+* Hand over the found <font color="red">in raid</font> item: [[Antique axe]]
+* Eliminate any 5 targets
+* Use the transit to [[Woods]] from [[Customs]]
+* Sell any 3 items on the flea market
+==Guide==
+y

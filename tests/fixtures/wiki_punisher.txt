@@ -1,0 +1,17 @@
+{{Infobox quest
+|image           =The Punisher - Part 3 Banner.png
+|given by        =[[Prapor]]
+|location        =[[Customs]]
+|LL requirement  =2
+|LL quests       =1
+|previous        =[[Debut]]<br/>or<br/>[[Luxurious Life]]
+|leads to        =[[The Punisher - Part 2]]
+|reqkappa        =<font color="red">Yes</font>
+}}
+==Objectives==
+* Eliminate 25 [[Scavs]] with AKS-74U on [[Customs]]
+* Locate the [[Factory exit key|key]] in the dorms
+* Reach Loyalty Level 3 with [[Prapor]]
+* Reach level 20
+==Guide==
+x
