@@ -1,0 +1,16 @@
+{{Infobox quest
+|given by        =[[Prapor]]
+|location        =[[Customs]]
+|LL requirement  =2
+|previous        =[[Debut]]
+|leads to        =
+}}
+==Objectives==
+* Find the [[Folder]] on [[Customs]]
+* Hand over the found in raid [[Salewa]] 2 times
+* Mark the antenna with an [[MS2000 Marker]] on [[Customs]]
+* Stash a [[Roubles|bundle]] in the dorm
+* Survive and extract from [[Customs]]
+** sub bullet ignored
+==Guide==
+Easy.

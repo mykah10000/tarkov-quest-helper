@@ -1,0 +1,13 @@
+{"data": {"items": [
+ {"id": "i-sw", "name": "Salewa first aid kit", "shortName": "Salewa", "types": ["provisions", "meds"], "basePrice": 25000,
+  "avg24hPrice": 31000, "lastLowPrice": 29000, "minLevelForFlea": 15, "wikiLink": "https://example.invalid/Salewa",
+  "updated": "2026-12-01T10:00:00.000Z",
+  "buyFor": [
+   {"vendor": {"normalizedName": "flea-market"}, "priceRUB": 29000},
+   {"vendor": {"normalizedName": "therapist", "minTraderLevel": 2, "taskUnlock": {"id": "t-debut"}}, "priceRUB": 45000}
+  ],
+  "sellFor": [{"vendor": {"normalizedName": "therapist"}, "priceRUB": 17500}, {"vendor": {"normalizedName": "flea-market"}, "priceRUB": null}]},
+ {"id": "k1", "name": "Dorm room 114 key", "shortName": "114", "types": ["keys"], "basePrice": 20000,
+  "avg24hPrice": null, "lastLowPrice": null, "minLevelForFlea": null, "wikiLink": null, "updated": null,
+  "buyFor": [], "sellFor": null}
+]}}

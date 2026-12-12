@@ -1,0 +1,7 @@
+{"data": {"maps": [
+ {"id": "m-customs", "name": "Customs", "normalizedName": "customs", "nameId": "bigmap", "minPlayerLevel": 1,
+  "locks": [{"lockType": "door", "key": {"id": "k1", "name": "Dorm room 114 key", "shortName": "114"}, "needsPower": false},
+            {"lockType": "door", "key": null, "needsPower": true}],
+  "extracts": [{"name": "Crossroads"}, {"name": "ZB-1011"}, {"name": null}]},
+ {"id": "m-woods", "name": "Woods", "normalizedName": "woods", "nameId": "woods", "minPlayerLevel": null, "locks": [], "extracts": []}
+]}}
