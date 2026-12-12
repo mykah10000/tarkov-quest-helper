@@ -38,6 +38,20 @@ def wait_until(cond, timeout=5000):
     assert cond(), "condition not reached in time"
 
 
+@pytest.fixture(autouse=True)
+def _quiesce(qapp):
+    """Let worker threads finish and widgets die before the next test file pumps the event loop."""
+    yield
+    import gc
+    from PySide6.QtCore import QCoreApplication, QEvent
+    gv.wait_for_background()
+    for _ in range(3):
+        QCoreApplication.processEvents()
+    gc.collect()
+    QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+    QCoreApplication.processEvents()
+
+
 @pytest.fixture
 def media(tmp_path):
     m = FakeMediaStore(tmp_path / "media")

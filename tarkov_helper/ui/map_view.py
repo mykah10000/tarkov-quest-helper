@@ -9,10 +9,12 @@ from __future__ import annotations
 import math
 import re
 
+import shiboken6
+
 from PySide6.QtCore import QPointF, QRectF, QTimer, Qt
-from PySide6.QtGui import QBrush, QColor, QFont, QPainter, QPen, QPixmap
+from PySide6.QtGui import QBrush, QColor, QFont, QImage, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (
-    QCheckBox, QGraphicsEllipseItem, QGraphicsItem, QGraphicsPixmapItem, QGraphicsScene,
+    QApplication, QCheckBox, QGraphicsEllipseItem, QGraphicsItem, QGraphicsPixmapItem, QGraphicsScene,
     QGraphicsSimpleTextItem, QGraphicsView, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget,
 )
 
@@ -74,8 +76,9 @@ class MapView(QWidget):
         self._pixmap_item: QGraphicsPixmapItem | None = None
         self._phase = 0.0
 
-        self.scene_ = QGraphicsScene(self)
+        self.scene_ = QGraphicsScene()
         self.view = _View(self.scene_)
+        self.scene_.setParent(self.view)   # the view must be destroyed first
         self.status = QLabel("")
         self.status.setObjectName("dim")
         self.fit_btn = QPushButton("Fit")
@@ -103,6 +106,10 @@ class MapView(QWidget):
         self._timer = QTimer(self)
         self._timer.setInterval(60)
         self._timer.timeout.connect(self._pulse)
+        self._fit_timer = QTimer(self)
+        self._fit_timer.setSingleShot(True)
+        self._fit_timer.setInterval(0)
+        self._fit_timer.timeout.connect(self.fit)
 
     # ------------------------------------------------------------ loading
     def set_media(self, media) -> None:
@@ -126,7 +133,9 @@ class MapView(QWidget):
         def work():
             data = media.map_data(map_name)
             path = media.map_image_path(map_name) if data is not None else None
-            return data, path
+            # decode (possibly 7000x7000 px, WebP) here; only the QImage -> QPixmap step is on the GUI thread
+            img = QImage(str(path)) if path else QImage()
+            return data, img
 
         def done(result, error):
             if token != self._token:
@@ -145,12 +154,15 @@ class MapView(QWidget):
         self._pixmap_item = None
         self.data = None
 
-    def set_data(self, data, image_path) -> None:
-        """Build the scene from a MapData and a local image path (GUI thread, no network)."""
+    def set_data(self, data, image) -> None:
+        """Build the scene from a MapData and a local image path or a decoded QImage (GUI thread, no network)."""
         self.clear()
         self.data = data
         w, h = data.width, data.height
-        pm = QPixmap(str(image_path)) if image_path else QPixmap()
+        if isinstance(image, QImage):
+            pm = QPixmap.fromImage(image) if not image.isNull() else QPixmap()
+        else:
+            pm = QPixmap(str(image)) if image else QPixmap()
         if not pm.isNull():
             self._pixmap_item = self.scene_.addPixmap(pm)
             self._pixmap_item.setTransformationMode(Qt.TransformationMode.SmoothTransformation)
@@ -194,7 +206,8 @@ class MapView(QWidget):
 
     def _apply_highlights(self) -> None:
         for it in self._rings + self._labels:
-            self.scene_.removeItem(it)
+            if shiboken6.isValid(it):
+                shiboken6.delete(it)   # scene-owned: delete the C++ item (also removes it from the scene)
         self._rings, self._labels, self._highlighted = [], [], []
         terms = self.highlight_terms
         for m, it in self._markers:
@@ -215,7 +228,8 @@ class MapView(QWidget):
             self._rings.append(ring)
             label = QGraphicsSimpleTextItem(m.title or m.category)
             label.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIgnoresTransformations, True)
-            f = QFont("Segoe UI", 10)
+            f = QFont(QApplication.font())
+            f.setPointSize(10)
             f.setBold(True)
             label.setFont(f)
             label.setBrush(QBrush(QColor("#ffffff")))
@@ -243,7 +257,7 @@ class MapView(QWidget):
         if self._rings:
             self._timer.start()
         if self.data is not None:
-            QTimer.singleShot(0, self.fit)
+            self._fit_timer.start()
 
     def hideEvent(self, ev) -> None:
         super().hideEvent(ev)
@@ -280,4 +294,4 @@ class MapView(QWidget):
     def resizeEvent(self, ev) -> None:
         super().resizeEvent(ev)
         if self.data is not None and self.isVisible():
-            QTimer.singleShot(0, self.fit)
+            self._fit_timer.start()

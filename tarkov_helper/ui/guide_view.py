@@ -8,9 +8,10 @@ touches local files that the store already downloaded.
 from __future__ import annotations
 
 import html
+import threading
 from typing import Callable
 
-from PySide6.QtCore import QObject, QRunnable, QThreadPool, QTimer, QUrl, Qt, Signal, Slot
+from PySide6.QtCore import QObject, QTimer, QUrl, Qt, Signal, Slot
 from PySide6.QtGui import QDesktopServices, QImage, QPixmap, QTextDocument
 from PySide6.QtWidgets import (
     QHBoxLayout, QLabel, QScrollArea, QTextBrowser, QVBoxLayout, QWidget,
@@ -48,46 +49,47 @@ class _Bridge(QObject):
             self.deleteLater()
 
 
-class _Job(QRunnable):
-    def __init__(self, fn: Callable, bridge: _Bridge):
-        super().__init__()
-        self.fn = fn
-        self.bridge = bridge
-
-    def run(self) -> None:
-        result = error = None
-        try:
-            result = self.fn()
-        except BaseException as exc:  # noqa: BLE001 - includes NotImplementedError from the stub store
-            error = exc
-        try:
-            self.bridge.finished.emit(result, error)
-        except RuntimeError:   # owner was destroyed while we were working
-            pass
-
-
-_prefetch_pool: QThreadPool | None = None
-
-
-def prefetch_pool() -> QThreadPool:
-    """A single-thread pool so background warming never competes with interactive loads."""
-    global _prefetch_pool
-    if _prefetch_pool is None:
-        _prefetch_pool = QThreadPool()
-        _prefetch_pool.setMaxThreadCount(1)
-    return _prefetch_pool
+_threads: set[threading.Thread] = set()
+_threads_lock = threading.Lock()
 
 
 def run_async(owner: QObject, fn: Callable, callback: Callable[[object, BaseException | None], None],
-              pool: QThreadPool | None = None) -> None:
-    """Run ``fn()`` on a pool thread, then ``callback(result, error)`` on the GUI thread."""
+              pool=None) -> None:
+    """Run ``fn()`` on a plain worker thread, then ``callback(result, error)`` on the GUI thread.
+
+    (``pool`` is accepted for API symmetry; each call gets its own short-lived thread, and callers
+    that must not overlap, like the prefetch, serialize themselves.)"""
     bridge = _Bridge(callback, owner)
-    (pool or QThreadPool.globalInstance()).start(_Job(fn, bridge))
+
+    def target() -> None:
+        result = error = None
+        try:
+            result = fn()
+        except BaseException as exc:  # noqa: BLE001 - includes NotImplementedError from the stub store
+            error = exc
+        try:
+            bridge.finished.emit(result, error)
+        except RuntimeError:   # owner was destroyed while we were working
+            pass
+        finally:
+            with _threads_lock:
+                _threads.discard(threading.current_thread())
+
+    th = threading.Thread(target=target, name="guide-media", daemon=True)
+    with _threads_lock:
+        _threads.add(th)
+    th.start()
+
+
+def prefetch_pool():
+    return None
 
 
 def wait_for_background(timeout_ms: int = 5000) -> None:
-    QThreadPool.globalInstance().waitForDone(timeout_ms)
-    prefetch_pool().waitForDone(timeout_ms)
+    with _threads_lock:
+        pending = list(_threads)
+    for th in pending:
+        th.join(timeout_ms / 1000)
 
 
 # --------------------------------------------------------------------------- #
@@ -362,15 +364,6 @@ class GuideView(QWidget):
         if url:
             footer = f"<p><a href='{html.escape(url)}'>Open on wiki</a></p>"
         self.browser.setHtml("".join(parts) + footer)
-        # setHtml may drop resources added before it; add again and force a re-layout.
-        for b in self._guide.blocks:
-            if b.kind == "image" and b.image_url in self._originals:
-                img = self._originals[b.image_url]
-                scaled_w = min(width, img.width())
-                scaled = img.scaledToWidth(scaled_w, Qt.TransformationMode.SmoothTransformation) \
-                    if img.width() != scaled_w else img
-                doc.addResource(QTextDocument.ResourceType.ImageResource, QUrl(_image_name(b.image_url)), scaled)
-        doc.markContentsDirty(0, doc.characterCount())
         bar.setValue(pos)
 
     def has_image_resource(self, url: str) -> bool:
