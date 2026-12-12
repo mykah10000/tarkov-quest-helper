@@ -13,8 +13,13 @@ import argparse
 import sys
 from pathlib import Path
 
-DEFAULT_DB = Path("data/tarkov.db")
-DEFAULT_SETTINGS = Path("data/settings.json")
+import os
+
+# Data lives next to the project (not the current folder), so the app finds it however it's started.
+# Override with the TARKOV_HELPER_DATA environment variable.
+DATA_DIR = Path(os.environ.get("TARKOV_HELPER_DATA") or Path(__file__).resolve().parents[1] / "data")
+DEFAULT_DB = DATA_DIR / "tarkov.db"
+DEFAULT_SETTINGS = DATA_DIR / "settings.json"
 
 
 def _open(args):
@@ -165,6 +170,19 @@ def main(argv: list[str] | None = None) -> int:
     if not getattr(args, "func", None):
         args = p.parse_args(["gui"] if argv is None and len(sys.argv) == 1 else ["--help"])
     return args.func(args)
+
+
+def gui_main() -> None:
+    """Entry point for the windowed tarkov-helper-gui.exe (no console). Crashes go to data/app.log."""
+    try:
+        code = main(["gui"])
+    except Exception:
+        import traceback
+        DATA_DIR.mkdir(parents=True, exist_ok=True)
+        with open(DATA_DIR / "app.log", "a", encoding="utf-8") as f:
+            traceback.print_exc(file=f)
+        raise
+    sys.exit(code)
 
 
 if __name__ == "__main__":

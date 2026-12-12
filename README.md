@@ -21,19 +21,20 @@ The app never reads game memory, never sniffs packets, never injects into or hoo
 
 Hotkeys use the Windows `RegisterHotKey` API, not keyboard hooks. Use **borderless windowed** mode so the raid card can show over the game. With several monitors, pick which screen the game, the raid card and the main window use in **Settings** (or right-click the tray icon → *Move raid card to* / *Move main window to*). Window positions are remembered. No third-party tool is officially approved by BSG; this design avoids everything known to get people banned.
 
-## Install
-```powershell
-py -3.13 -m venv .venv
-.venv\Scripts\python -m pip install -e ".[dev]"
-```
+## Install and run
+Pick any of these. Each sets up the Python environment the first time (needs Python 3.11–3.13 installed).
 
-## Use
-Double-click **`Tarkov Helper.bat`**. It starts the app without a console window. Or from a terminal:
-```powershell
-.venv\Scripts\python -m tarkov_helper gui
-```
-Closing the window quits the app. Ctrl+C in the terminal also quits. To keep it running in the tray when you close the window instead, tick *Closing the window keeps the app running in the tray* in Settings.
-or from the command line:
+| Launcher | How |
+|---|---|
+| **`Tarkov Helper.bat`** | Double-click it. |
+| **`tarkov-helper.ps1`** | Right-click → *Run with PowerShell*, or `.\tarkov-helper.ps1`. Options: `-Shortcut` puts a desktop shortcut on your desktop, `-Setup` reinstalls/updates, `-Console` runs attached to the console so you can see errors. |
+| **`.venv\Scripts\tarkov-helper-gui.exe`** | The app as a windowed exe, created by the first setup. `-Shortcut` points the desktop shortcut here. |
+
+Closing the window quits the app. Ctrl+C in a console also quits. To keep it running in the tray when you close the window instead, tick *Closing the window keeps the app running in the tray* in Settings. If the windowed app ever fails to start, the error is in `data\app.log`.
+
+All data (`data\tarkov.db`, `data\settings.json`, cached wiki pictures) lives in the project's `data` folder, whichever way you start it.
+
+### Command line
 ```powershell
 .venv\Scripts\python -m tarkov_helper sync                      # quests, items, prices (tarkov.dev) + wiki tips
 .venv\Scripts\python -m tarkov_helper route --level 12 --roubles 800000

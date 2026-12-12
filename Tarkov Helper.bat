@@ -1,4 +1,4 @@
 @echo off
-rem Starts Tarkov Quest Helper without keeping a console window open.
-cd /d "%~dp0"
-start "" ".venv\Scripts\pythonw.exe" -m tarkov_helper gui
+rem Starts Tarkov Quest Helper (sets it up on first run). Extra options: see tarkov-helper.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0tarkov-helper.ps1" %*
+if errorlevel 1 pause
