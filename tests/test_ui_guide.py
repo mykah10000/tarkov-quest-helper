@@ -295,12 +295,9 @@ def test_route_tab_guide_button(qapp, state):
     tab = RouteTab(state)
     got = []
     tab.guide_requested.connect(got.append)
-    tab.steps.setCurrentRow(1)
-    tab.guide_btn.click()
-    tab.steps.setCurrentRow(-1)
-    tab.steps.clearSelection()
-    tab.guide_btn.click()
-    assert got[0] == 1 and got[1] in (-1, 1)
+    tab.guide_btn.click()                       # raid header: first quest's first step
+    tab.cards[1].guide_btn.click()              # per-quest button: that quest's first step
+    assert got == [0, 1]
 
 
 def test_screenshots(qapp, state, media):

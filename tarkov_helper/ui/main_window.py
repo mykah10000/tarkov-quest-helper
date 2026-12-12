@@ -58,6 +58,7 @@ class MainWindow(QMainWindow):
 
         self.route_tab.show_card_requested.connect(self.raid_card_requested)
         self.route_tab.guide_requested.connect(self.guide_requested)
+        self.route_tab.fir_requested.connect(lambda: self.tabs.setCurrentWidget(self.fir_tab))
         state.message.connect(lambda m: sb.showMessage(m, 8000))
         state.data_changed.connect(self.update_status)
         state.map_changed.connect(self.update_status)
