@@ -372,7 +372,7 @@ def guess_objective(text: str, maps_hint: list[str]) -> dict[str, Any]:
     elif low.startswith("sell"):
         res["type"] = "sellItem"
         res["count"] = _count(text)
-    elif low.startswith("mark"):
+    elif low.startswith("mark") or low.startswith("locate and mark"):
         res["type"] = "mark"
     elif low.startswith(("modify", "build")):
         res["type"] = "buildWeapon"

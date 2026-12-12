@@ -50,6 +50,7 @@ def cmd_sync(args) -> int:
     settings = load_settings(args.settings)
     db = Database(args.db)
     res = sync(db, force=args.force, with_wiki=args.wiki, allow_wiki_fallback=args.wiki_fallback,
+               quest_source=settings.quest_source,
                tasks_refresh_hours=settings.tasks_refresh_hours,
                prices_refresh_minutes=settings.prices_refresh_minutes)
     for m in res.messages:

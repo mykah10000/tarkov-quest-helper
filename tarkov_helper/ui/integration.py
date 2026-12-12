@@ -81,7 +81,8 @@ class Services:
             try:
                 res = sync(db, force=force, with_wiki=True, wiki_limit=40,
                            allow_wiki_fallback=not db.has_data(),
-                           tasks_refresh_hours=settings.tasks_refresh_hours,
+                           quest_source=settings.quest_source,
+               tasks_refresh_hours=settings.tasks_refresh_hours,
                            prices_refresh_minutes=settings.prices_refresh_minutes)
             except Exception as exc:  # noqa: BLE001
                 res = SyncResult(ok=False, messages=[f"sync failed: {exc}"])

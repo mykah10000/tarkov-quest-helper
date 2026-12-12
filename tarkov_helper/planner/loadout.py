@@ -90,5 +90,7 @@ def bring_list(objectives: list[Objective], snapshot: Snapshot, profile: Profile
         for m in o.weapon_mods:
             add(ItemRef("", f"Weapon with {m}"), 1, "gear", o.task_id)
         if o.using_weapon:
-            add(ItemRef("", "Weapon: " + " / ".join(o.using_weapon)), 1, "gear", o.task_id)
+            named = [w for w in o.using_weapon if w.strip().lower() not in ("weapons", "weapon")]
+            if named:
+                add(ItemRef("", "Weapon: " + " / ".join(named)), 1, "gear", o.task_id)
     return list(merged.values())

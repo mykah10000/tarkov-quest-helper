@@ -49,6 +49,8 @@ def build_fir_checklist(snapshot: Snapshot, profile: Profile, progress: Progress
         if task.id in progress.completed:
             continue
         for ref, need, fir in hand_in_needs(task, include_non_fir, progress.objectives_done):
+            if ref.name.lower() in ("roubles", "rouble", "dollars", "euros"):
+                continue  # money hand-ins (e.g. Wergild) aren't items to find
             key = (ref.id, fir)
             line = lines.get(key)
             if line is None:

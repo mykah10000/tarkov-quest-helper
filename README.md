@@ -46,12 +46,19 @@ First run in the GUI:
 3. For OCR: open your character screen in game, click **Calibrate OCR regions**, and drag boxes around your level, your roubles and the trader task list.
 
 ## Data sources
-- Quests, items, prices and maps come from the [tarkov.dev API](https://tarkov.dev/api/) (free, PvP `gameMode: regular`). Cached in `data/tarkov.db` (SQLite).
-- Guide tips come from the [EFT Fandom wiki](https://escapefromtarkov.fandom.com/) (CC BY-NC-SA). If tarkov.dev is down on first run, a rough quest list is built from the wiki instead. It has no prices, and log tracking can't match its quest ids. Sync again when the API is back.
+- **Quests come from the [EFT Fandom wiki](https://escapefromtarkov.fandom.com/wiki/Escape_from_Tarkov_Wiki)** (CC BY-NC-SA).
+  - The [Quests](https://escapefromtarkov.fandom.com/wiki/Quests) page is the list of current quests. Each quest page supplies its giver, loyalty-level gate, prerequisites, objectives, item/key/marker links and guide tips.
+  - Kappa quests are the [Collector](https://escapefromtarkov.fandom.com/wiki/Collector) quest and every quest leading to it. Lightkeeper quests are worked out the same way.
+  - Refreshed daily.
+- **Prices, items and maps come from the [tarkov.dev API](https://tarkov.dev/api/)** (free, PvP `gameMode: regular`) when it's up.
+  - It also gives each quest the game's own quest id, matched by name. Log auto-tracking needs those ids, so it only starts ticking quests after the first successful tarkov.dev sync.
+  - To make tarkov.dev the quest source instead, set `"quest_source": "tarkov.dev"` in `data/settings.json`.
+- Everything is cached in `data/tarkov.db` (SQLite), so the app works offline from the last sync.
 - tarkov-market.com prices are optional and need your own paid API key (Settings). Their website is not scraped.
 
 ## Known limitations
-- The route assumes found-in-raid hand-ins get collected along the way. It lists them as Collect / NOTE lines and lets the quests behind them unlock later ones.
+- Found-in-raid hand-in quests show as "turn in once you have the items" until your Have counts (FIR tab or trader-screen OCR) cover them. For planning further ahead, the route assumes you collect them along the way.
+- The wiki has no player-level requirements for most 1.x quests (they're gated by trader loyalty level), so level gates are estimated until tarkov.dev data is available.
 - Trader loyalty levels aren't simulated forward, so quests behind a loyalty-level gate wait until you update Profile.
 - Steps within a raid are grouped by zone name, not by an in-map path.
 - OCR regions depend on your resolution and in-game UI scale; recalibrate if either changes.

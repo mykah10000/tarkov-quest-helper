@@ -152,15 +152,23 @@ def _turnin_steps(tasks: list[Task], sim: _Sim, raid_notes: list[str], steps: li
                   wiki: dict[str, WikiInfo] | None) -> None:
     for t in tasks:
         for ref, need, fir in hand_in_needs(t, include_non_fir=False):
+            if ref.name.lower() in CURRENCIES:
+                steps.append(RaidStep("collect", f"Pay {need:,} {ref.name}", t.id, None, t.name))
+                continue
             label = f"{need}x {ref.name}"
             if fir:
-                raid_notes.append(f"NOTE: [{t.name}] requires {need} FIR {ref.name} - keep them from raids.")
                 steps.append(RaidStep("collect", f"Hand over {label} (found in raid)", t.id, None, t.name))
             else:
                 steps.append(RaidStep("collect", f"Hand over {label}", t.id, None, t.name))
         for o in t.objectives:
             if o.type == "buildWeapon" and not o.optional:
                 steps.append(RaidStep("collect", f"Build the weapon: {o.description}", t.id, o.id, t.name))
+        fir_needed = [(ref, need) for ref, need, fir in hand_in_needs(t, include_non_fir=False)
+                      if fir and sim.sp.item_have.get(ref.id, 0) < need]
+        if fir_needed:
+            items = ", ".join(f"{need}x {ref.name}" for ref, need in fir_needed)
+            raid_notes.append(f"NOTE: turn in [{t.name}] at {_trader_name(t)} once you have {items} (FIR).")
+            continue
         steps.append(RaidStep("turnin", f"Turn in [{t.name}] at {_trader_name(t)}", t.id, None, t.name))
 
 
@@ -183,7 +191,9 @@ def _blocked_plan(sim: _Sim, index: int) -> RaidPlan | None:
     return plan
 
 
-MAX_OBJECTIVES_PER_RAID = 8   # keep each raid doable; the rest roll into later raids
+MAX_OBJECTIVES_PER_RAID = 8
+MAX_COLLECT_SHOWN = 5
+CURRENCIES = {"roubles", "rouble", "dollars", "euros"}   # keep each raid doable; the rest roll into later raids
 
 
 def plan_route(snapshot: Snapshot, profile: Profile, progress: Progress, n_raids: int = 10,
@@ -433,10 +443,17 @@ def format_route(raids: list[RaidPlan]) -> str:
                 out.append(f"{n}. {s.text}{tag}")
                 if s.tip:
                     out.append(f"   Tip: {s.tip}")
+        later = [n for n in r.notes if "once you have" in n]
         for note in r.notes:
+            if note in later[MAX_COLLECT_SHOWN:]:
+                continue
             out.append(note if note.startswith(("NOTE:", "WARNING:")) else f"NOTE: {note}")
-        for c in collects:
-            out.append(f"Collect: {c}")
+        if len(later) > MAX_COLLECT_SHOWN:
+            out.append(f"NOTE: +{len(later) - MAX_COLLECT_SHOWN} more hand-in quests waiting on FIR items (see the FIR items list).")
+        if collects:
+            out.append("Collect (found-in-raid hand-ins; see the FIR items list): "
+                       + "; ".join(collects[:MAX_COLLECT_SHOWN])
+                       + (f"; +{len(collects) - MAX_COLLECT_SHOWN} more" if len(collects) > MAX_COLLECT_SHOWN else ""))
         if r.map:
             closing = "Extract." if extract_line or any(s.kind == "extract" for s in r.steps) else ""
             if turnins:

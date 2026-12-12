@@ -72,8 +72,15 @@ def test_tip_from_wiki(snapshot, profile, progress):
 def test_turnin_and_fir_notes(snapshot, profile, progress):
     raids = route(snapshot, profile, progress)
     turned = [s.task_name for r in raids for s in r.steps if s.kind == "turnin"]
-    assert "Debut" in turned and "Shortage" in turned
-    assert any("FIR" in n and "Salewa" in n for r in raids for n in r.notes)
+    assert "Debut" in turned and "Shortage" not in turned   # FIR items not in hand yet
+    assert any("Shortage" in n and "Salewa" in n and "FIR" in n for r in raids for n in r.notes)
+
+
+def test_fir_turnin_listed_when_items_in_hand(snapshot, profile, progress):
+    progress.item_have["i_salewa"] = 3
+    raids = route(snapshot, profile, progress)
+    turned = [s.task_name for r in raids for s in r.steps if s.kind == "turnin"]
+    assert "Shortage" in turned
 
 
 def test_blocked_when_nothing_to_do(snapshot, profile, progress):
