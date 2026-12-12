@@ -19,7 +19,9 @@ The app never reads game memory, never sniffs packets, never injects into or hoo
 - a normal always-on-top window;
 - screenshots taken when you press a button or hotkey.
 
-Hotkeys use the Windows `RegisterHotKey` API, not keyboard hooks. Use **borderless windowed** mode so the raid card can show over the game. With several monitors, pick which screen the game, the raid card and the main window use in **Settings** (or right-click the tray icon → *Move raid card to* / *Move main window to*). Window positions are remembered. No third-party tool is officially approved by BSG; this design avoids everything known to get people banned.
+Hotkeys use the Windows `RegisterHotKey` API, not keyboard hooks. Use **borderless windowed** mode so the raid card can show over the game. **Quest guide (`Ctrl+Shift+G`)**: an always-on-top popup for the current raid. Pick a step to see the wiki's guide for that quest (text and location screenshots), pictures of the items and keys involved, and a **Map** tab with extracts, locked doors and key spots, the raid's keys and quest places highlighted. Esc hides it, Up/Down change step. The same guide is in the Quests tab, and the Route tab's **Guide** button opens the popup. Pictures are downloaded once and cached in `data\cache`; the next raids are fetched in the background so the popup is instant in raid. Wiki content is CC BY-NC-SA, from escapefromtarkov.fandom.com.
+
+With several monitors, pick which screen the game, the raid card and the main window use in **Settings** (or right-click the tray icon → *Move raid card to* / *Move main window to*). Window positions are remembered. No third-party tool is officially approved by BSG; this design avoids everything known to get people banned.
 
 ## Install and run
 Pick any of these. Each sets up the Python environment the first time (needs Python 3.11–3.13 installed).
