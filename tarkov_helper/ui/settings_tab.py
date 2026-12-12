@@ -11,6 +11,7 @@ from tarkov_helper.config import Settings
 
 HOTKEY_LABELS = {
     "toggle_raid_card": "Toggle raid card",
+    "toggle_guide": "Toggle quest guide / map",
     "ocr_profile": "OCR: read level/roubles",
     "ocr_trader": "OCR: read trader Tasks screen",
 }

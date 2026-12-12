@@ -21,6 +21,7 @@ def _short_ts(ts: str | None) -> str:
 class MainWindow(QMainWindow):
     raid_card_requested = Signal()
     quit_requested = Signal()
+    guide_requested = Signal(int)   # raid step index to open in the guide popup (-1 = none)
 
     def __init__(self, state, parent=None):
         super().__init__(parent)
@@ -56,6 +57,7 @@ class MainWindow(QMainWindow):
         sb.addPermanentWidget(self.log_lbl)
 
         self.route_tab.show_card_requested.connect(self.raid_card_requested)
+        self.route_tab.guide_requested.connect(self.guide_requested)
         state.message.connect(lambda m: sb.showMessage(m, 8000))
         state.data_changed.connect(self.update_status)
         state.map_changed.connect(self.update_status)

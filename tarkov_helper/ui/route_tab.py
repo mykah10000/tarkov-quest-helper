@@ -11,6 +11,7 @@ from tarkov_helper.ui.common import RefreshMixin, StepListWidget, bring_text
 
 class RouteTab(QWidget, RefreshMixin):
     show_card_requested = Signal()
+    guide_requested = Signal(int)   # raid.steps index of the selected step, or -1
 
     def __init__(self, state, parent=None):
         super().__init__(parent)
@@ -37,6 +38,8 @@ class RouteTab(QWidget, RefreshMixin):
         self.replan_btn = QPushButton("Re-plan")
         self.replan_btn.setObjectName("primary")
         self.card_btn = QPushButton("Show raid card")
+        self.guide_btn = QPushButton("Guide")
+        self.guide_btn.setToolTip("Open the quest guide + map popup on the selected step")
 
         right = QWidget()
         rl = QVBoxLayout(right)
@@ -58,6 +61,7 @@ class RouteTab(QWidget, RefreshMixin):
         btns = QHBoxLayout()
         btns.addWidget(self.replan_btn)
         btns.addWidget(self.card_btn)
+        btns.addWidget(self.guide_btn)
         ll.addLayout(btns)
 
         split = QSplitter()
@@ -69,11 +73,17 @@ class RouteTab(QWidget, RefreshMixin):
 
         self.replan_btn.clicked.connect(self.state.replan)
         self.card_btn.clicked.connect(self.show_card_requested)
+        self.guide_btn.clicked.connect(self._open_guide)
         self.raid_list.currentRowChanged.connect(self._on_row)
         state.route_changed.connect(self.schedule_refresh)
         state.progress_changed.connect(self.schedule_refresh)
         state.current_raid_changed.connect(self.schedule_refresh)
         self.refresh()
+
+    def _open_guide(self) -> None:
+        it = self.steps.currentItem()
+        idx = it.data(Qt.ItemDataRole.UserRole) if it is not None else None
+        self.guide_requested.emit(-1 if idx is None else int(idx))
 
     def _on_row(self, row: int) -> None:
         if self._guard or row < 0:

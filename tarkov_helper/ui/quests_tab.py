@@ -1,15 +1,16 @@
 """Quests tab: filterable task table with detail pane."""
 from __future__ import annotations
 
-from PySide6.QtCore import QUrl, Qt
+from PySide6.QtCore import QTimer, QUrl, Qt
 from PySide6.QtGui import QColor, QDesktopServices
 from PySide6.QtWidgets import (
     QAbstractItemView, QCheckBox, QComboBox, QHBoxLayout, QLabel, QLineEdit, QListWidget,
     QListWidgetItem, QPlainTextEdit, QPushButton, QSplitter, QTableWidget, QTableWidgetItem,
-    QVBoxLayout, QWidget,
+    QTabWidget, QVBoxLayout, QWidget,
 )
 
 from tarkov_helper.ui.common import RefreshMixin
+from tarkov_helper.ui.guide_view import GuideView
 from tarkov_helper.ui.style import ACCENT_HI, BAD, GOOD, TEXT_DIM
 
 EFT_MONSTER_URL = "https://eft.monster/quest-tree"
@@ -88,8 +89,11 @@ class QuestsTab(QWidget, RefreshMixin):
         dl.addWidget(self.d_info)
         dl.addWidget(QLabel("Objectives"))
         dl.addWidget(self.d_objs, 2)
-        dl.addWidget(QLabel("Wiki guide"))
-        dl.addWidget(self.d_guide, 3)
+        self.guide_view = GuideView(getattr(state, "media", None))
+        self.guide_tabs = QTabWidget()
+        self.guide_tabs.addTab(self.guide_view, "Guide (pictures)")
+        self.guide_tabs.addTab(self.d_guide, "Wiki text")
+        dl.addWidget(self.guide_tabs, 3)
         dl.addLayout(row1)
         dl.addLayout(row2)
 
@@ -120,6 +124,11 @@ class QuestsTab(QWidget, RefreshMixin):
         self.btn_tree.clicked.connect(lambda: open_url(EFT_MONSTER_URL))
         state.data_changed.connect(self.schedule_refresh)
         state.progress_changed.connect(self.schedule_refresh)
+        self._guide_timer = QTimer(self)
+        self._guide_timer.setSingleShot(True)
+        self._guide_timer.setInterval(150)
+        self._guide_timer.timeout.connect(self._load_guide)
+        self._guide_for: str | None = None
         self.refresh()
 
     # ----------------------------------------------------------------- table
@@ -215,6 +224,8 @@ class QuestsTab(QWidget, RefreshMixin):
                 self.d_title.setText("Select a quest")
                 self.d_info.setText("")
                 self.d_guide.setPlainText("")
+                self._guide_for = None
+                self.guide_view.set_task(None)
                 return
             st = self.state
             self.d_title.setText(t.name)
@@ -234,8 +245,22 @@ class QuestsTab(QWidget, RefreshMixin):
                 self.d_objs.addItem(it)
             w = st.wiki.get(t.id)
             self.d_guide.setPlainText(w.guide if w and w.guide else "")
+            if self._guide_for != t.id:     # progress refreshes keep the rendered guide
+                self._guide_for = t.id
+                self._guide_timer.start()
         finally:
             self._guard = False
+
+    def _load_guide(self) -> None:
+        t = self._task()
+        if t is None:
+            return
+        view = self.guide_view
+        if view.media is not self.state.media:
+            view.set_media(self.state.media)
+        w = self.state.wiki.get(t.id)
+        view.set_task(t.id, w.title if w and w.title else t.name, task=t,
+                      wiki_url=t.wiki_link or (w.url if w else ""))
 
     def _on_obj_changed(self, item: QListWidgetItem) -> None:
         if self._guard:

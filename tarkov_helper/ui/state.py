@@ -83,6 +83,7 @@ class AppState(QObject):
         self.log_status: str = "log watcher: not started"
         self.step_checks: set[tuple[int, int]] = set()   # (raid.index, step idx) for steps without objective
         self.hooks: dict[str, Callable[[], Any]] = {}
+        self.media = None   # data.media.MediaStore (set by build_gui; None = guides unavailable)
 
         self.event_received.connect(self.handle_log_event, Qt.ConnectionType.QueuedConnection)
 
