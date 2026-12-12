@@ -26,6 +26,7 @@ class GuiContext:
     hotkeys: GlobalHotkeys
     tray: QSystemTrayIcon | None
     quit_action: Any = None
+    services: Any = None
 
 
 def _load_settings(settings_path: Path) -> Settings:
@@ -120,6 +121,8 @@ def _quit(ctx: GuiContext) -> None:
 def run_gui(db_path="data/tarkov.db", settings_path="data/settings.json") -> int:
     ctx = build_gui(db_path, settings_path)
     ctx.app.aboutToQuit.connect(ctx.hotkeys.close)
+    from tarkov_helper.ui.integration import wire
+    ctx.services = wire(ctx)
     ctx.window.show()
     code = ctx.app.exec()
     ctx.state.db.close()

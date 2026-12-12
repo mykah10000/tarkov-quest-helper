@@ -1,24 +1,63 @@
 # Tarkov Quest Helper
 
-A companion app for **Escape from Tarkov (PvP)** that plans quests raid by raid.
+A companion app for **Escape from Tarkov (PvP)** that plans your quests raid by raid. The format follows B0aty's HCIM guide: numbered raids, a **Bring** list before each raid, and steps tagged with `[Quest name]`.
 
-- **Route planner**: packs as many quest objectives as possible into one raid on one map. Each raid is written as a numbered trip with a "bring" list and `[Quest]` tags.
-- **Found-in-raid checklist**: shows every item you need to find or hand over, with need vs have.
-- **Shopping advisor**: says which keys and items to buy now for your budget, comparing trader and flea prices.
-- **Auto-tracking from game logs**: reads the game's log files (read-only). No memory reading, packet sniffing or injection.
-- **Optional screen OCR**: reads your level and roubles, and the progress counts on a trader's Tasks screen.
-- **Raid card**: an always-on-top window for the current raid, shown and hidden with a hotkey (needs the game in borderless windowed mode).
+- **Route**: stacks as many quest objectives as it can into one raid on one map. It plans the next N raids and re-plans whenever your progress changes.
+- **FIR items**: every item you need to find in raid or hand over, with need vs have.
+- **Shopping**: keys and items to buy now for your roubles, trader vs flea prices, and a list of items not to sell.
+- **Raid card**: a small always-on-top window for the current raid. `Ctrl+Shift+H` shows or hides it. It has a click-through mode, and the tray icon can also toggle it.
+- **Auto-tracking**: reads the game's own log files (read-only) to tick off quests started, completed or failed, and switches the raid card to the map you load into. On first run it also backfills your progress from logs since the wipe date.
+- **Optional screen OCR**:
+  - `Ctrl+Shift+P` reads your level and roubles.
+  - `Ctrl+Shift+T` reads a trader's Tasks screen (e.g. "Salewa 1/3", "Eliminate Scavs 4/15") and updates counts.
+  - You always confirm before anything is saved.
 
-Data comes from the [tarkov.dev API](https://tarkov.dev/api/) (free) and the [EFT Fandom wiki](https://escapefromtarkov.fandom.com/) (CC BY-NC-SA).
+## Anti-cheat stance
+The app never reads game memory, never sniffs packets, never injects into or hooks the game, never sends input to the game, and never writes to the game folder. It uses only:
+- web APIs;
+- the log files the game writes to disk (the same approach as TarkovMonitor);
+- a normal always-on-top window;
+- screenshots taken when you press a button or hotkey.
 
-## Status
-Work in progress. See `docs/` once it exists.
+Hotkeys use the Windows `RegisterHotKey` API, not keyboard hooks. Use **borderless windowed** mode so the raid card can show over the game. No third-party tool is officially approved by BSG; this design avoids everything known to get people banned.
 
-## Dev setup
+## Install
 ```powershell
 py -3.13 -m venv .venv
 .venv\Scripts\python -m pip install -e ".[dev]"
-.venv\Scripts\python -m pytest
 ```
 
-`tests/fixtures/snapshot.json` is a **small synthetic dataset** for tests (real quest names, simplified objectives and prices). Regenerate it with `python tests/fixtures/make_snapshot.py`.
+## Use
+```powershell
+.venv\Scripts\python -m tarkov_helper gui
+```
+or from the command line:
+```powershell
+.venv\Scripts\python -m tarkov_helper sync                      # quests, items, prices (tarkov.dev) + wiki tips
+.venv\Scripts\python -m tarkov_helper route --level 12 --roubles 800000
+.venv\Scripts\python -m tarkov_helper fir --missing
+.venv\Scripts\python -m tarkov_helper shop --roubles 800000
+.venv\Scripts\python -m tarkov_helper import-logs               # backfill progress from game logs
+```
+
+First run in the GUI:
+1. Open **Profile** and set your level, roubles and trader loyalty levels.
+2. Open **Settings** and check the log folder (it is auto-detected from the registry) and the wipe date.
+3. For OCR: open your character screen in game, click **Calibrate OCR regions**, and drag boxes around your level, your roubles and the trader task list.
+
+## Data sources
+- Quests, items, prices and maps come from the [tarkov.dev API](https://tarkov.dev/api/) (free, PvP `gameMode: regular`). Cached in `data/tarkov.db` (SQLite).
+- Guide tips come from the [EFT Fandom wiki](https://escapefromtarkov.fandom.com/) (CC BY-NC-SA). If tarkov.dev is down on first run, a rough quest list is built from the wiki instead. It has no prices, and log tracking can't match its quest ids. Sync again when the API is back.
+- tarkov-market.com prices are optional and need your own paid API key (Settings). Their website is not scraped.
+
+## Known limitations
+- The route assumes found-in-raid hand-ins get collected along the way. It lists them as Collect / NOTE lines and lets the quests behind them unlock later ones.
+- Trader loyalty levels aren't simulated forward, so quests behind a loyalty-level gate wait until you update Profile.
+- Steps within a raid are grouped by zone name, not by an in-map path.
+- OCR regions depend on your resolution and in-game UI scale; recalibrate if either changes.
+
+## Development
+```powershell
+.venv\Scripts\python -m pytest
+```
+`tests/fixtures/snapshot.json` is a small synthetic dataset (real quest names, simplified objectives and prices). Regenerate it with `python tests/fixtures/make_snapshot.py`. See `AGENTS.md` for contributor rules.

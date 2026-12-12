@@ -106,10 +106,7 @@ class SettingsTab(QWidget):
         self.tt_token.setText(s.tarkovtracker_token)
         self.tm_key.setText(s.tarkov_market_key)
         self.players.setChecked(s.players_lookup_enabled)
-        try:
-            raw = self.state.db.get_meta(WIPE_META_KEY)
-        except Exception:
-            raw = None
+        raw = getattr(s, "wipe_date", "") or ""
         d = QDate.fromString(raw, "yyyy-MM-dd") if raw else QDate()
         if d.isValid():
             self.wipe.setDate(d)
@@ -125,15 +122,12 @@ class SettingsTab(QWidget):
         s.tarkovtracker_token = self.tt_token.text().strip()
         s.tarkov_market_key = self.tm_key.text().strip()
         s.players_lookup_enabled = self.players.isChecked()
+        s.wipe_date = self.wipe.date().toString("yyyy-MM-dd")
         return s
 
     def save(self) -> None:
         old_len = self.state.settings.route_length
         self.apply_to(self.state.settings)
-        try:
-            self.state.db.set_meta(WIPE_META_KEY, self.wipe.date().toString("yyyy-MM-dd"))
-        except Exception:
-            pass
         self.state.notify_settings_changed()
         if self.state.settings.route_length != old_len:
             self.state.replan()
