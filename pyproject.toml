@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tarkov-quest-helper"
+version = "0.1.0"
+description = "Raid-by-raid quest router, FIR checklist and shopping advisor for Escape from Tarkov (PvP)"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = [
+  "httpx>=0.27",
+  "PySide6>=6.7",
+  "mss>=9",
+  "rapidocr-onnxruntime>=1.2",
+  "numpy",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+tarkov-helper = "tarkov_helper.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["tarkov_helper*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

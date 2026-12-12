@@ -1,0 +1,1505 @@
+{
+ "game_mode": "regular",
+ "fetched": "2026-12-12T00:00:00+00:00",
+ "flea_min_level": 15,
+ "tasks": [
+  {
+   "id": "t_debut",
+   "name": "Debut",
+   "normalized_name": "debut",
+   "trader": "prapor",
+   "map": null,
+   "min_level": 1,
+   "experience": 3000,
+   "kappa_required": true,
+   "lightkeeper_required": false,
+   "wiki_link": "https://escapefromtarkov.fandom.com/wiki/Debut",
+   "prereqs": [],
+   "trader_reqs": [],
+   "objectives": [
+    {
+     "id": "t_debut_o1",
+     "task_id": "t_debut",
+     "type": "shoot",
+     "description": "Eliminate 5 Scavs on Woods, Ground Zero, Interchange or Customs",
+     "maps": [
+      "customs",
+      "woods",
+      "interchange",
+      "ground-zero"
+     ],
+     "optional": false,
+     "count": 5,
+     "found_in_raid": false,
+     "items": [],
+     "required_keys": [],
+     "zones": [],
+     "target": "Scavs",
+     "using_weapon": [],
+     "wearing": [],
+     "not_wearing": [],
+     "weapon_mods": [],
+     "distance": null,
+     "marker_item": null,
+     "quest_item": null
+    }
+   ],
+   "reward_items": []
+  },
+  {
+   "id": "t_checking",
+   "name": "Checking",
+   "normalized_name": "checking",
+   "trader": "prapor",
+   "map": "customs",
+   "min_level": 2,
+   "experience": 4000,
+   "kappa_required": true,
+   "lightkeeper_required": false,
+   "wiki_link": "",
+   "prereqs": [
+    {
+     "task_id": "t_debut",
+     "statuses": [
+      "complete"
+     ]
+    }
+   ],
+   "trader_reqs": [],
+   "objectives": [
+    {
+     "id": "t_checking_o1",
+     "task_id": "t_checking",
+     "type": "findQuestItem",
+     "description": "Locate and obtain the bronze pocket watch on Customs",
+     "maps": [
+      "customs"
+     ],
+     "optional": false,
+     "count": 1,
+     "found_in_raid": false,
+     "items": [],
+     "required_keys": [],
+     "zones": [
+      "Truck by the dorms"
+     ],
+     "target": "",
+     "using_weapon": [],
+     "wearing": [],
+     "not_wearing": [],
+     "weapon_mods": [],
+     "distance": null,
+     "marker_item": null,
+     "quest_item": {
+      "id": "q_watch",
+      "name": "Bronze pocket watch",
+      "short_name": ""
+     }
+    },
+    {
+     "id": "t_checking_o2",
+     "task_id": "t_checking",
+     "type": "giveQuestItem",
+     "description": "Hand over the pocket watch",
+     "maps": [],
+     "optional": false,
+     "count": 1,
+     "found_in_raid": false,
+     "items": [],
+     "required_keys": [],
+     "zones": [],
+     "target": "",
+     "using_weapon": [],
+     "wearing": [],
+     "not_wearing": [],
+     "weapon_mods": [],
+     "distance": null,
+     "marker_item": null,
+     "quest_item": {
+      "id": "q_watch",
+      "name": "Bronze pocket watch",
+      "short_name": ""
+     }
+    }
+   ],
+   "reward_items": []
+  },
+  {
+   "id": "t_picnic",
+   "name": "Shootout Picnic",
+   "normalized_name": "shootout-picnic",
+   "trader": "prapor",
+   "map": "woods",
+   "min_level": 3,
+   "experience": 5000,
+   "kappa_required": true,
+   "lightkeeper_required": false,
+   "wiki_link": "",
+   "prereqs": [
+    {
+     "task_id": "t_debut",
+     "statuses": [
+      "complete"
+     ]
+    }
+   ],
+   "trader_reqs": [],
+   "objectives": [
+    {
+     "id": "t_picnic_o1",
+     "task_id": "t_picnic",
+     "type": "shoot",
+     "description": "Eliminate 15 Scavs on Woods",
+     "maps": [
+      "woods"
+     ],
+     "optional": false,
+     "count": 15,
+     "found_in_raid": false,
+     "items": [],
+     "required_keys": [],
+     "zones": [],
+     "target": "Scavs",
+     "using_weapon": [],
+     "wearing": [],
+     "not_wearing": [],
+     "weapon_mods": [],
+     "distance": null,
+     "marker_item": null,
+     "quest_item": null
+    }
+   ],
+   "reward_items": []
+  },
+  {
+   "id": "t_dftp",
+   "name": "Delivery from the Past",
+   "normalized_name": "delivery-from-the-past",
+   "trader": "prapor",
+   "map": null,
+   "min_level": 5,
+   "experience": 7000,
+   "kappa_required": true,
+   "lightkeeper_required": false,
+   "wiki_link": "",
+   "prereqs": [
+    {
+     "task_id": "t_checking",
+     "statuses": [
+      "complete"
+     ]
+    }
+   ],
+   "trader_reqs": [],
+   "objectives": [
+    {
+     "id": "t_dftp_o1",
+     "task_id": "t_dftp",
+     "type": "findQuestItem",
+     "description": "Obtain the secure folder 0022 in the Tarcone Director's office on Customs",
+     "maps": [
+      "customs"
+     ],
+     "optional": false,
+     "count": 1,
+     "found_in_raid": false,
+     "items": [],
+     "required_keys": [],
+     "zones": [
+      "Tarcone Director's office"
+     ],
+     "target": "",
+     "using_weapon": [],
+     "wearing": [],
+     "not_wearing": [],
+     "weapon_mods": [],
+     "distance": null,
+     "marker_item": null,
+     "quest_item": {
+      "id": "q_folder22",
+      "name": "Secure folder 0022",
+      "short_name": ""
+     }
+    },
+    {
+     "id": "t_dftp_o2",
+     "task_id": "t_dftp",
+     "type": "plantQuestItem",
+     "description": "Stash the folder in the break room on Factory",
+     "maps": [
+      "factory"
+     ],
+     "optional": false,
+     "count": 1,
+     "found_in_raid": false,
+     "items": [],
+     "required_keys": [],
+     "zones": [
+      "Factory break room"
+     ],
+     "target": "",
+     "using_weapon": [],
+     "wearing": [],
+     "not_wearing": [],
+     "weapon_mods": [],
+     "distance": null,
+     "marker_item": null,
+     "quest_item": {
+      "id": "q_folder22",
+      "name": "Secure folder 0022",
+      "short_name": ""
+     }
+    },
+    {
+     "id": "t_dftp_o3",
+     "task_id": "t_dftp",
+     "type": "extract",
+     "description": "Survive and extract from Factory",
+     "maps": [
+      "factory"
+     ],
+     "optional": false,
+     "count": 1,
+     "found_in_raid": false,
+     "items": [],
+     "required_keys": [],
+     "zones": [],
+     "target": "",
+     "using_weapon": [],
+     "wearing": [],
+     "not_wearing": [],
+     "weapon_mods": [],
+     "distance": null,
+     "marker_item": null,
+     "quest_item": null
+    }
+   ],
+   "reward_items": []
+  },
+  {
+   "id": "t_bpdepot",
+   "name": "BP Depot",
+   "normalized_name": "bp-depot",
+   "trader": "prapor",
+   "map": "customs",
+   "min_level": 6,
+   "experience": 8000,
+   "kappa_required": true,
+   "lightkeeper_required": false,
+   "wiki_link": "",
+   "prereqs": [
+    {
+     "task_id": "t_dftp",
+     "statuses": [
+      "complete"
+     ]
+    }
+   ],
+   "trader_reqs": [],
+   "objectives": [
+    {
+     "id": "t_bpdepot_o1",
+     "task_id": "t_bpdepot",
+     "type": "mark",
+     "description": "Locate and mark the fuel tanks with an MS2000 Marker on Customs",
+     "maps": [
+      "customs"
+     ],
+     "optional": false,
+     "count": 4,
+     "found_in_raid": false,
+     "items": [],
+     "required_keys": [],
+     "zones": [
+      "Fuel tanks"
+     ],
+     "target": "",
+     "using_weapon": [],
+     "wearing": [],
+     "not_wearing": [],
+     "weapon_mods": [],
+     "distance": null,
+     "marker_item": {
+      "id": "i_ms2000",
+      "name": "MS2000 Marker",
+      "short_name": "MS2000"
+     },
+     "quest_item": null
+    }
+   ],
+   "reward_items": []
+  },
+  {
+   "id": "t_shortage",
+   "name": "Shortage",
+   "normalized_name": "shortage",
+   "trader": "therapist",
+   "map": null,
+   "min_level": 1,
+   "experience": 2500,
+   "kappa_required": true,
+   "lightkeeper_required": false,
+   "wiki_link": "",
+   "prereqs": [],
+   "trader_reqs": [],
+   "objectives": [
+    {
+     "id": "t_shortage_o1",
+     "task_id": "t_shortage",
+     "type": "findItem",
+     "description": "Find 3 Salewa first aid kits in raid",
+     "maps": [],
+     "optional": false,
+     "count": 3,
+     "found_in_raid": true,
+     "items": [
+      {
+       "id": "i_salewa",
+       "name": "Salewa first aid kit",
+       "short_name": "Salewa"
+      }
+     ],
+     "required_keys": [],
+     "zones": [],
+     "target": "",
+     "using_weapon": [],
+     "wearing": [],
+     "not_wearing": [],
+     "weapon_mods": [],
+     "distance": null,
+     "marker_item": null,
+     "quest_item": null
+    },
+    {
+     "id": "t_shortage_o2",
+     "task_id": "t_shortage",
+     "type": "giveItem",
+     "description": "Hand over 3 Salewa first aid kits",
+     "maps": [],
+     "optional": false,
+     "count": 3,
+     "found_in_raid": true,
+     "items": [
+      {
+       "id": "i_salewa",
+       "name": "Salewa first aid kit",
+       "short_name": "Salewa"
+      }
+     ],
+     "required_keys": [],
+     "zones": [],
+     "target": "",
+     "using_weapon": [],
+     "wearing": [],
+     "not_wearing": [],
+     "weapon_mods": [],
+     "distance": null,
+     "marker_item": null,
+     "quest_item": null
+    }
+   ],
+   "reward_items": []
+  },
+  {
+   "id": "t_sanitary1",
+   "name": "Sanitary Standards - Part 1",
+   "normalized_name": "sanitary-standards-part-1",
+   "trader": "therapist",
+   "map": "customs",
+   "min_level": 3,
+   "experience": 5000,
+   "kappa_required": true,
+   "lightkeeper_required": false,
+   "wiki_link": "",
+   "prereqs": [
+    {
+     "task_id": "t_shortage",
+     "statuses": [
+      "complete"
+     ]
+    }
+   ],
+   "trader_reqs": [],
+   "objectives": [
+    {
+     "id": "t_sanitary1_o1",
+     "task_id": "t_sanitary1",
+     "type": "findQuestItem",
+     "description": "Obtain the gas analyzer on Customs",
+     "maps": [
+      "customs"
+     ],
+     "optional": false,
+     "count": 1,
+     "found_in_raid": false,
+     "items": [],
+     "required_keys": [],
+     "zones": [
+      "Dorms"
+     ],
+     "target": "",
+     "using_weapon": [],
+     "wearing": [],
+     "not_wearing": [],
+     "weapon_mods": [],
+     "distance": null,
+     "marker_item": null,
+     "quest_item": {
+      "id": "q_gasan",
+      "name": "Gas analyzer (quest)",
+      "short_name": ""
+     }
+    },
+    {
+     "id": "t_sanitary1_o2",
+     "task_id": "t_sanitary1",
+     "type": "giveQuestItem",
+     "description": "Hand over the gas analyzer",
+     "maps": [],
+     "optional": false,
+     "count": 1,
+     "found_in_raid": false,
+     "items": [],
+     "required_keys": [],
+     "zones": [],
+     "target": "",
+     "using_weapon": [],
+     "wearing": [],
+     "not_wearing": [],
+     "weapon_mods": [],
+     "distance": null,
+     "marker_item": null,
+     "quest_item": {
+      "id": "q_gasan",
+      "name": "Gas analyzer (quest)",
+      "short_name": ""
+     }
+    }
+   ],
+   "reward_items": []
+  },
+  {
+   "id": "t_painkiller",
+   "name": "Painkiller",
+   "normalized_name": "painkiller",
+   "trader": "therapist",
+   "map": null,
+   "min_level": 6,
+   "experience": 6000,
+   "kappa_required": true,
+   "lightkeeper_required": false,
+   "wiki_link": "",
+   "prereqs": [
+    {
+     "task_id": "t_shortage",
+     "statuses": [
+      "complete"
+     ]
+    }
+   ],
+   "trader_reqs": [],
+   "objectives": [
+    {
+     "id": "t_painkiller_o1",
+     "task_id": "t_painkiller",
+     "type": "giveItem",
+     "description": "Hand over 4 morphine injectors",
+     "maps": [],
+     "optional": false,
+     "count": 4,
+     "found_in_raid": true,
+     "items": [
+      {
+       "id": "i_morphine",
+       "name": "Morphine injector",
+       "short_name": "Morphine"
+      }
+     ],
+     "required_keys": [],
+     "zones": [],
+     "target": "",
+     "using_weapon": [],
+     "wearing": [],
+     "not_wearing": [],
+     "weapon_mods": [],
+     "distance": null,
+     "marker_item": null,
+     "quest_item": null
+    }
+   ],
+   "reward_items": []
+  },
+  {
+   "id": "t_chem1",
+   "name": "Chemical - Part 1",
+   "normalized_name": "chemical-part-1",
+   "trader": "skier",
+   "map": "customs",
+   "min_level": 4,
+   "experience": 6000,
+   "kappa_required": true,
+   "lightkeeper_required": false,
+   "wiki_link": "",
+   "prereqs": [],
+   "trader_reqs": [],
+   "objectives": [
+    {
+     "id": "t_chem1_o1",
+     "task_id": "t_chem1",
+     "type": "findQuestItem",
+     "description": "Obtain the chemical container in dorm room 220 on Customs",
+     "maps": [
+      "customs"
+     ],
+     "optional": false,
+     "count": 1,
+     "found_in_raid": false,
+     "items": [],
+     "required_keys": [
+      [
+       {
+        "id": "i_dorm220",
+        "name": "Dorm room 220 key",
+        "short_name": "D220"
+       }
+      ]
+     ],
+     "zones": [
+      "Dorm room 220"
+     ],
+     "target": "",
+     "using_weapon": [],
+     "wearing": [],
+     "not_wearing": [],
+     "weapon_mods": [],
+     "distance": null,
+     "marker_item": null,
+     "quest_item": {
+      "id": "q_chem",
+      "name": "Chemical container",
+      "short_name": ""
+     }
+    },
+    {
+     "id": "t_chem1_o2",
+     "task_id": "t_chem1",
+     "type": "giveQuestItem",
+     "description": "Hand over the container",
+     "maps": [],
+     "optional": false,
+     "count": 1,
+     "found_in_raid": false,
+     "items": [],
+     "required_keys": [],
+     "zones": [],
+     "target": "",
+     "using_weapon": [],
+     "wearing": [],
+     "not_wearing": [],
+     "weapon_mods": [],
+     "distance": null,
+     "marker_item": null,
+     "quest_item": {
+      "id": "q_chem",
+      "name": "Chemical container",
+      "short_name": ""
+     }
+    }
+   ],
+   "reward_items": []
+  },
+  {
+   "id": "t_supplier",
+   "name": "Supplier",
+   "normalized_name": "supplier",
+   "trader": "skier",
+   "map": null,
+   "min_level": 2,
+   "experience": 3000,
+   "kappa_required": false,
+   "lightkeeper_required": false,
+   "wiki_link": "",
+   "prereqs": [],
+   "trader_reqs": [],
+   "objectives": [
+    {
+     "id": "t_supplier_o1",
+     "task_id": "t_supplier",
+     "type": "giveItem",
+     "description": "Hand over 1 Scav Vest (found in raid)",
+     "maps": [],
+     "optional": false,
+     "count": 1,
+     "found_in_raid": true,
+     "items": [
+      {
+       "id": "i_scavvest",
+       "name": "Scav Vest",
+       "short_name": "Scav"
+      }
+     ],
+     "required_keys": [],
+     "zones": [],
+     "target": "",
+     "using_weapon": [],
+     "wearing": [],
+     "not_wearing": [],
+     "weapon_mods": [],
+     "distance": null,
+     "marker_item": null,
+     "quest_item": null
+    }
+   ],
+   "reward_items": []
+  },
+  {
+   "id": "t_gunsmith1",
+   "name": "Gunsmith - Part 1",
+   "normalized_name": "gunsmith-part-1",
+   "trader": "mechanic",
+   "map": null,
+   "min_level": 2,
+   "experience": 4000,
+   "kappa_required": true,
+   "lightkeeper_required": false,
+   "wiki_link": "",
+   "prereqs": [],
+   "trader_reqs": [],
+   "objectives": [
+    {
+     "id": "t_gunsmith1_o1",
+     "task_id": "t_gunsmith1",
+     "type": "buildWeapon",
+     "description": "Modify an MP-133 to comply with the given specifications",
+     "maps": [],
+     "optional": false,
+     "count": 1,
+     "found_in_raid": false,
+     "items": [
+      {
+       "id": "i_mp133",
+       "name": "MP-133 12ga pump-action shotgun",
+       "short_name": "MP-133"
+      }
+     ],
+     "required_keys": [],
+     "zones": [],
+     "target": "",
+     "using_weapon": [],
+     "wearing": [],
+     "not_wearing": [],
+     "weapon_mods": [],
+     "distance": null,
+     "marker_item": null,
+     "quest_item": null
+    }
+   ],
+   "reward_items": []
+  },
+  {
+   "id": "t_intro",
+   "name": "Introduction",
+   "normalized_name": "introduction",
+   "trader": "jaeger",
+   "map": "woods",
+   "min_level": 2,
+   "experience": 3500,
+   "kappa_required": true,
+   "lightkeeper_required": false,
+   "wiki_link": "",
+   "prereqs": [],
+   "trader_reqs": [],
+   "objectives": [
+    {
+     "id": "t_intro_o1",
+     "task_id": "t_intro",
+     "type": "visit",
+     "description": "Locate Jaeger's camp at the specified spot on Woods",
+     "maps": [
+      "woods"
+     ],
+     "optional": false,
+     "count": 1,
+     "found_in_raid": false,
+     "items": [],
+     "required_keys": [],
+     "zones": [
+      "Jaeger's camp"
+     ],
+     "target": "",
+     "using_weapon": [],
+     "wearing": [],
+     "not_wearing": [],
+     "weapon_mods": [],
+     "distance": null,
+     "marker_item": null,
+     "quest_item": null
+    }
+   ],
+   "reward_items": []
+  },
+  {
+   "id": "t_acq",
+   "name": "Acquaintance",
+   "normalized_name": "acquaintance",
+   "trader": "jaeger",
+   "map": null,
+   "min_level": 3,
+   "experience": 4000,
+   "kappa_required": true,
+   "lightkeeper_required": false,
+   "wiki_link": "",
+   "prereqs": [
+    {
+     "task_id": "t_intro",
+     "statuses": [
+      "complete"
+     ]
+    }
+   ],
+   "trader_reqs": [],
+   "objectives": [
+    {
+     "id": "t_acq_o1",
+     "task_id": "t_acq",
+     "type": "giveItem",
+     "description": "Hand over 2 Iskra ration packs",
+     "maps": [],
+     "optional": false,
+     "count": 2,
+     "found_in_raid": true,
+     "items": [
+      {
+       "id": "i_iskra",
+       "name": "Iskra ration pack",
+       "short_name": "Iskra"
+      }
+     ],
+     "required_keys": [],
+     "zones": [],
+     "target": "",
+     "using_weapon": [],
+     "wearing": [],
+     "not_wearing": [],
+     "weapon_mods": [],
+     "distance": null,
+     "marker_item": null,
+     "quest_item": null
+    }
+   ],
+   "reward_items": []
+  },
+  {
+   "id": "t_unprotected",
+   "name": "The Survivalist Path - Unprotected but Dangerous",
+   "normalized_name": "unprotected-but-dangerous",
+   "trader": "jaeger",
+   "map": "reserve",
+   "min_level": 12,
+   "experience": 9000,
+   "kappa_required": true,
+   "lightkeeper_required": false,
+   "wiki_link": "",
+   "prereqs": [
+    {
+     "task_id": "t_acq",
+     "statuses": [
+      "complete"
+     ]
+    }
+   ],
+   "trader_reqs": [],
+   "objectives": [
+    {
+     "id": "t_unprotected_o1",
+     "task_id": "t_unprotected",
+     "type": "shoot",
+     "description": "Eliminate 5 Scavs on Reserve without wearing body armor",
+     "maps": [
+      "reserve"
+     ],
+     "optional": false,
+     "count": 5,
+     "found_in_raid": false,
+     "items": [],
+     "required_keys": [],
+     "zones": [],
+     "target": "Scavs",
+     "using_weapon": [],
+     "wearing": [],
+     "not_wearing": [
+      "body armor"
+     ],
+     "weapon_mods": [],
+     "distance": null,
+     "marker_item": null,
+     "quest_item": null
+    }
+   ],
+   "reward_items": []
+  },
+  {
+   "id": "t_punisher1",
+   "name": "The Punisher - Part 1",
+   "normalized_name": "the-punisher-part-1",
+   "trader": "prapor",
+   "map": "shoreline",
+   "min_level": 10,
+   "experience": 8000,
+   "kappa_required": true,
+   "lightkeeper_required": false,
+   "wiki_link": "",
+   "prereqs": [
+    {
+     "task_id": "t_bpdepot",
+     "statuses": [
+      "complete"
+     ]
+    }
+   ],
+   "trader_reqs": [],
+   "objectives": [
+    {
+     "id": "t_punisher1_o1",
+     "task_id": "t_punisher1",
+     "type": "shoot",
+     "description": "Eliminate 6 Scavs on Shoreline with a suppressed weapon",
+     "maps": [
+      "shoreline"
+     ],
+     "optional": false,
+     "count": 6,
+     "found_in_raid": false,
+     "items": [],
+     "required_keys": [],
+     "zones": [],
+     "target": "Scavs",
+     "using_weapon": [],
+     "wearing": [],
+     "not_wearing": [],
+     "weapon_mods": [
+      "suppressor"
+     ],
+     "distance": null,
+     "marker_item": null,
+     "quest_item": null
+    }
+   ],
+   "reward_items": []
+  },
+  {
+   "id": "t_tcamera",
+   "name": "Wi-Fi Camera Setup",
+   "normalized_name": "wifi-camera-setup",
+   "trader": "mechanic",
+   "map": "customs",
+   "min_level": 8,
+   "experience": 7000,
+   "kappa_required": false,
+   "lightkeeper_required": true,
+   "wiki_link": "",
+   "prereqs": [
+    {
+     "task_id": "t_gunsmith1",
+     "statuses": [
+      "complete"
+     ]
+    }
+   ],
+   "trader_reqs": [
+    {
+     "trader": "mechanic",
+     "requirement_type": "level",
+     "value": 2,
+     "compare": ">="
+    }
+   ],
+   "objectives": [
+    {
+     "id": "t_tcamera_o1",
+     "task_id": "t_tcamera",
+     "type": "plantItem",
+     "description": "Place a WI-FI Camera overlooking the dorms on Customs",
+     "maps": [
+      "customs"
+     ],
+     "optional": false,
+     "count": 1,
+     "found_in_raid": false,
+     "items": [
+      {
+       "id": "i_wificam",
+       "name": "WI-FI Camera",
+       "short_name": "Camera"
+      }
+     ],
+     "required_keys": [],
+     "zones": [
+      "Dorms roof"
+     ],
+     "target": "",
+     "using_weapon": [],
+     "wearing": [],
+     "not_wearing": [],
+     "weapon_mods": [],
+     "distance": null,
+     "marker_item": null,
+     "quest_item": null
+    }
+   ],
+   "reward_items": []
+  },
+  {
+   "id": "t_kiba",
+   "name": "Gunsmith - KIBA check",
+   "normalized_name": "kiba-check",
+   "trader": "mechanic",
+   "map": "interchange",
+   "min_level": 9,
+   "experience": 6000,
+   "kappa_required": false,
+   "lightkeeper_required": false,
+   "wiki_link": "",
+   "prereqs": [
+    {
+     "task_id": "t_gunsmith1",
+     "statuses": [
+      "complete"
+     ]
+    }
+   ],
+   "trader_reqs": [],
+   "objectives": [
+    {
+     "id": "t_kiba_o1",
+     "task_id": "t_kiba",
+     "type": "visit",
+     "description": "Check the KIBA Arms store on Interchange",
+     "maps": [
+      "interchange"
+     ],
+     "optional": false,
+     "count": 1,
+     "found_in_raid": false,
+     "items": [],
+     "required_keys": [
+      [
+       {
+        "id": "i_kiba",
+        "name": "KIBA Arms outer door key",
+        "short_name": "KIBA out"
+       }
+      ]
+     ],
+     "zones": [
+      "KIBA Arms"
+     ],
+     "target": "",
+     "using_weapon": [],
+     "wearing": [],
+     "not_wearing": [],
+     "weapon_mods": [],
+     "distance": null,
+     "marker_item": null,
+     "quest_item": null
+    }
+   ],
+   "reward_items": []
+  }
+ ],
+ "items": [
+  {
+   "id": "i_salewa",
+   "name": "Salewa first aid kit",
+   "short_name": "Salewa",
+   "types": [
+    "meds"
+   ],
+   "base_price": 21000,
+   "avg24h_price": 24000,
+   "last_low_price": 22500,
+   "min_level_for_flea": 15,
+   "buy_for": [
+    {
+     "vendor": "flea-market",
+     "price_rub": 22500,
+     "min_trader_level": null,
+     "task_unlock_id": null
+    },
+    {
+     "vendor": "therapist",
+     "price_rub": 26000,
+     "min_trader_level": 2,
+     "task_unlock_id": null
+    }
+   ],
+   "sell_for": [
+    {
+     "vendor": "therapist",
+     "price_rub": 12000,
+     "min_trader_level": null,
+     "task_unlock_id": null
+    }
+   ],
+   "wiki_link": "",
+   "updated": ""
+  },
+  {
+   "id": "i_morphine",
+   "name": "Morphine injector",
+   "short_name": "Morphine",
+   "types": [
+    "meds",
+    "injectors"
+   ],
+   "base_price": 17000,
+   "avg24h_price": 31000,
+   "last_low_price": 29000,
+   "min_level_for_flea": 15,
+   "buy_for": [
+    {
+     "vendor": "flea-market",
+     "price_rub": 29000,
+     "min_trader_level": null,
+     "task_unlock_id": null
+    }
+   ],
+   "sell_for": [
+    {
+     "vendor": "therapist",
+     "price_rub": 9000,
+     "min_trader_level": null,
+     "task_unlock_id": null
+    }
+   ],
+   "wiki_link": "",
+   "updated": ""
+  },
+  {
+   "id": "i_ms2000",
+   "name": "MS2000 Marker",
+   "short_name": "MS2000",
+   "types": [
+    "barter"
+   ],
+   "base_price": 30000,
+   "avg24h_price": 38000,
+   "last_low_price": 36000,
+   "min_level_for_flea": 15,
+   "buy_for": [
+    {
+     "vendor": "flea-market",
+     "price_rub": 36000,
+     "min_trader_level": null,
+     "task_unlock_id": null
+    },
+    {
+     "vendor": "skier",
+     "price_rub": 41000,
+     "min_trader_level": 1,
+     "task_unlock_id": null
+    }
+   ],
+   "sell_for": [
+    {
+     "vendor": "skier",
+     "price_rub": 15000,
+     "min_trader_level": null,
+     "task_unlock_id": null
+    }
+   ],
+   "wiki_link": "",
+   "updated": ""
+  },
+  {
+   "id": "i_dorm220",
+   "name": "Dorm room 220 key",
+   "short_name": "D220",
+   "types": [
+    "keys"
+   ],
+   "base_price": 8000,
+   "avg24h_price": 15000,
+   "last_low_price": 12000,
+   "min_level_for_flea": 15,
+   "buy_for": [
+    {
+     "vendor": "flea-market",
+     "price_rub": 12000,
+     "min_trader_level": null,
+     "task_unlock_id": null
+    }
+   ],
+   "sell_for": [
+    {
+     "vendor": "prapor",
+     "price_rub": 3000,
+     "min_trader_level": null,
+     "task_unlock_id": null
+    }
+   ],
+   "wiki_link": "",
+   "updated": ""
+  },
+  {
+   "id": "i_dorm114",
+   "name": "Dorm room 114 key",
+   "short_name": "D114",
+   "types": [
+    "keys"
+   ],
+   "base_price": 9000,
+   "avg24h_price": 22000,
+   "last_low_price": 20000,
+   "min_level_for_flea": 15,
+   "buy_for": [
+    {
+     "vendor": "flea-market",
+     "price_rub": 20000,
+     "min_trader_level": null,
+     "task_unlock_id": null
+    }
+   ],
+   "sell_for": [
+    {
+     "vendor": "prapor",
+     "price_rub": 3500,
+     "min_trader_level": null,
+     "task_unlock_id": null
+    }
+   ],
+   "wiki_link": "",
+   "updated": ""
+  },
+  {
+   "id": "i_scavvest",
+   "name": "Scav Vest",
+   "short_name": "Scav",
+   "types": [
+    "rig"
+   ],
+   "base_price": 6000,
+   "avg24h_price": 9000,
+   "last_low_price": 8000,
+   "min_level_for_flea": 15,
+   "buy_for": [
+    {
+     "vendor": "flea-market",
+     "price_rub": 8000,
+     "min_trader_level": null,
+     "task_unlock_id": null
+    },
+    {
+     "vendor": "ragman",
+     "price_rub": 9500,
+     "min_trader_level": 1,
+     "task_unlock_id": null
+    }
+   ],
+   "sell_for": [
+    {
+     "vendor": "ragman",
+     "price_rub": 3000,
+     "min_trader_level": null,
+     "task_unlock_id": null
+    }
+   ],
+   "wiki_link": "",
+   "updated": ""
+  },
+  {
+   "id": "i_mp133",
+   "name": "MP-133 12ga pump-action shotgun",
+   "short_name": "MP-133",
+   "types": [
+    "gun"
+   ],
+   "base_price": 16000,
+   "avg24h_price": 22000,
+   "last_low_price": 20000,
+   "min_level_for_flea": 15,
+   "buy_for": [
+    {
+     "vendor": "flea-market",
+     "price_rub": 20000,
+     "min_trader_level": null,
+     "task_unlock_id": null
+    },
+    {
+     "vendor": "prapor",
+     "price_rub": 19000,
+     "min_trader_level": 1,
+     "task_unlock_id": null
+    }
+   ],
+   "sell_for": [
+    {
+     "vendor": "prapor",
+     "price_rub": 8000,
+     "min_trader_level": null,
+     "task_unlock_id": null
+    }
+   ],
+   "wiki_link": "",
+   "updated": ""
+  },
+  {
+   "id": "i_iskra",
+   "name": "Iskra ration pack",
+   "short_name": "Iskra",
+   "types": [
+    "food"
+   ],
+   "base_price": 12000,
+   "avg24h_price": 19000,
+   "last_low_price": 18000,
+   "min_level_for_flea": 15,
+   "buy_for": [
+    {
+     "vendor": "flea-market",
+     "price_rub": 18000,
+     "min_trader_level": null,
+     "task_unlock_id": null
+    }
+   ],
+   "sell_for": [
+    {
+     "vendor": "jaeger",
+     "price_rub": 6000,
+     "min_trader_level": null,
+     "task_unlock_id": null
+    }
+   ],
+   "wiki_link": "",
+   "updated": ""
+  },
+  {
+   "id": "i_wificam",
+   "name": "WI-FI Camera",
+   "short_name": "Camera",
+   "types": [
+    "barter"
+   ],
+   "base_price": 60000,
+   "avg24h_price": 95000,
+   "last_low_price": 90000,
+   "min_level_for_flea": 15,
+   "buy_for": [
+    {
+     "vendor": "flea-market",
+     "price_rub": 90000,
+     "min_trader_level": null,
+     "task_unlock_id": null
+    },
+    {
+     "vendor": "mechanic",
+     "price_rub": 98000,
+     "min_trader_level": 2,
+     "task_unlock_id": "t_gunsmith1"
+    }
+   ],
+   "sell_for": [
+    {
+     "vendor": "mechanic",
+     "price_rub": 30000,
+     "min_trader_level": null,
+     "task_unlock_id": null
+    }
+   ],
+   "wiki_link": "",
+   "updated": ""
+  },
+  {
+   "id": "i_kiba",
+   "name": "KIBA Arms outer door key",
+   "short_name": "KIBA out",
+   "types": [
+    "keys"
+   ],
+   "base_price": 50000,
+   "avg24h_price": 140000,
+   "last_low_price": 130000,
+   "min_level_for_flea": 15,
+   "buy_for": [
+    {
+     "vendor": "flea-market",
+     "price_rub": 130000,
+     "min_trader_level": null,
+     "task_unlock_id": null
+    }
+   ],
+   "sell_for": [
+    {
+     "vendor": "prapor",
+     "price_rub": 20000,
+     "min_trader_level": null,
+     "task_unlock_id": null
+    }
+   ],
+   "wiki_link": "",
+   "updated": ""
+  },
+  {
+   "id": "i_supp",
+   "name": "Kiba Arms 12ga suppressor",
+   "short_name": "Supp",
+   "types": [
+    "mods"
+   ],
+   "base_price": 18000,
+   "avg24h_price": 25000,
+   "last_low_price": 24000,
+   "min_level_for_flea": 15,
+   "buy_for": [
+    {
+     "vendor": "flea-market",
+     "price_rub": 24000,
+     "min_trader_level": null,
+     "task_unlock_id": null
+    },
+    {
+     "vendor": "peacekeeper",
+     "price_rub": 23000,
+     "min_trader_level": 1,
+     "task_unlock_id": null
+    }
+   ],
+   "sell_for": [
+    {
+     "vendor": "mechanic",
+     "price_rub": 7000,
+     "min_trader_level": null,
+     "task_unlock_id": null
+    }
+   ],
+   "wiki_link": "",
+   "updated": ""
+  }
+ ],
+ "maps": [
+  {
+   "id": "m_customs",
+   "name": "Customs",
+   "normalized_name": "customs",
+   "name_id": "bigmap",
+   "min_level": null,
+   "locks": [
+    {
+     "key": {
+      "id": "i_dorm220",
+      "name": "Dorm room 220 key",
+      "short_name": "D220"
+     },
+     "lock_type": "door",
+     "needs_power": false
+    },
+    {
+     "key": {
+      "id": "i_dorm114",
+      "name": "Dorm room 114 key",
+      "short_name": "D114"
+     },
+     "lock_type": "door",
+     "needs_power": false
+    }
+   ],
+   "extracts": [
+    "ZB-1011",
+    "Crossroads",
+    "Old Gas Station"
+   ]
+  },
+  {
+   "id": "m_woods",
+   "name": "Woods",
+   "normalized_name": "woods",
+   "name_id": "Woods",
+   "min_level": null,
+   "locks": [],
+   "extracts": [
+    "Outskirts",
+    "UN Roadblock"
+   ]
+  },
+  {
+   "id": "m_factory",
+   "name": "Factory",
+   "normalized_name": "factory",
+   "name_id": "factory4_day",
+   "min_level": null,
+   "locks": [],
+   "extracts": [
+    "Gate 3",
+    "Cellars"
+   ]
+  },
+  {
+   "id": "m_shoreline",
+   "name": "Shoreline",
+   "normalized_name": "shoreline",
+   "name_id": "Shoreline",
+   "min_level": null,
+   "locks": [],
+   "extracts": [
+    "Tunnel",
+    "Road to Customs"
+   ]
+  },
+  {
+   "id": "m_interchange",
+   "name": "Interchange",
+   "normalized_name": "interchange",
+   "name_id": "Interchange",
+   "min_level": null,
+   "locks": [
+    {
+     "key": {
+      "id": "i_kiba",
+      "name": "KIBA Arms outer door key",
+      "short_name": "KIBA out"
+     },
+     "lock_type": "door",
+     "needs_power": false
+    }
+   ],
+   "extracts": [
+    "Emercom",
+    "Railway"
+   ]
+  },
+  {
+   "id": "m_reserve",
+   "name": "Reserve",
+   "normalized_name": "reserve",
+   "name_id": "RezervBase",
+   "min_level": null,
+   "locks": [],
+   "extracts": [
+    "Bunker Hermetic Door"
+   ]
+  },
+  {
+   "id": "m_gz",
+   "name": "Ground Zero",
+   "normalized_name": "ground-zero",
+   "name_id": "Sandbox",
+   "min_level": null,
+   "locks": [],
+   "extracts": [
+    "Emercom Checkpoint"
+   ]
+  }
+ ],
+ "traders": [
+  "prapor",
+  "therapist",
+  "fence",
+  "skier",
+  "peacekeeper",
+  "mechanic",
+  "ragman",
+  "jaeger",
+  "ref",
+  "lightkeeper"
+ ]
+}
