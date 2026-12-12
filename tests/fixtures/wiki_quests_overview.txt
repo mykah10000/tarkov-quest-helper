@@ -1,0 +1,84 @@
+Intro text.
+
+==List of Quests==
+<div class="wds-tabber dealer-tabber">
+<ul class="wds-tabs wds-tabs__wrapper">
+<li class="wds-tabs__tab wds-is-current">[[File:Prapor Portrait.png|105x105px|link=|class=wds-tabs__tab-label|Prapor]]</li>
+<li class="wds-tabs__tab">[[File:Fence Portrait.png|105x105px|link=|class=wds-tabs__tab-label|Fence]]</li>
+<li class="wds-tabs__tab">[[File:Ref Portrait.png|105x105px|link=|class=wds-tabs__tab-label|Ref]]</li>
+</ul>
+<div class="wds-tab__content wds-is-current">
+'''Note:''' stuff
+<table-progress-tracking table-id="1" unique-column-index="1">
+{| class="wikitable sortable" style="width:100%;"
+|-
+!Quest
+!Objectives
+!Rewards
+|-
+| [[Debut]]
+|
+* Eliminate 5 [[Scavs]] on [[Woods]], [[Ground Zero]], [[Interchange]], or [[Customs]]
+| 
+* +3,000 [[EXP]]
+* 80,000 Roubles
+|-
+| [[Luxurious Life]]
+|
+* Locate the liquor store on [[Ground Zero]]
+* Locate and obtain the [[Bottle of Le Jean wine|wine bottle]] in the store
+* Hand over the [[Bottle of Le Jean wine|wine bottle]]
+|
+* +3,000 [[EXP]]
+|-
+| [[Background Check]]
+|
+* Obtain the [[Bronze pocket watch on a chain|bronze pocket watch]] on [[Customs]]
+** (''Optional'') Obtain the [[Machinery key|key to the fuel tanker truck]]
+* Hand over the [[Bronze pocket watch on a chain|found item]]
+|
+* +3,000 [[EXP]]
+|-
+| [[Shooting Cans]]
+|
+* Eliminate any 5 targets on [[Ground Zero]]
+|
+* +3,000 [[EXP]]
+|}
+</table-progress-tracking>
+</div>
+<div class="wds-tab__content">
+{| class="wikitable sortable"
+|-
+!Quest
+!Objectives
+!Rewards
+|-
+| [[Collector]]
+|
+* Hand over the found <font color="red">in raid</font> item: [[Antique axe]]
+* Hand over the found <font color="red">in raid</font> item: [[Axel parrot figurine]]
+|
+* +100,000 [[EXP]]
+|-
+| [[Chemical - Part 3]]
+|
+* Hand over 3 [[Salewa first aid kit|Salewa]] found in raid
+|
+* +5,000 [[EXP]]
+|}
+</div>
+<div class="wds-tab__content">
+{| class="wikitable sortable"
+|-
+| [[Gladiator Life - Part 1]]
+|
+* Eliminate 15 enemies
+|
+* +1 [[EXP]]
+|}
+</div>
+</div>
+
+==Operational Tasks==
+* [[Not a quest]]

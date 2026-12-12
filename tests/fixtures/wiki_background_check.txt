@@ -1,0 +1,17 @@
+{{Infobox quest
+|given by        =[[Prapor]]
+|location        =[[Customs]]
+|LL requirement  =1
+|previous        =
+}}
+==Objectives==
+* Obtain the [[Bronze pocket watch on a chain|bronze pocket watch]] on [[Customs]]
+** (''Optional'') Obtain the [[Machinery key|key to the fuel tanker truck]]
+* Hand over the [[Bronze pocket watch on a chain|found item]]
+* Mark the antenna with an [[MS2000 Marker]] on [[Customs]]
+* Stash a [[WI-FI Camera]] in the dorms on [[Customs]]
+* Locate and obtain the [[Secure Folder 0022|folder]] on [[Customs]]
+* Hand over 3 [[Salewa first aid kit|Salewa]] found in raid
+* Use the [[Dorm room 114 key]] to locate the stash on [[Customs]]
+==Guide==
+tips

@@ -16,6 +16,7 @@ DEFAULT_SETTINGS_PATH = Path("data/settings.json")
 class Settings(_Serializable):
     log_root: str = ""                       # EFT "Logs" folder; "" = auto-detect
     game_mode: str = "regular"
+    quest_source: str = "wiki"               # "wiki" (Fandom Quests page, primary) | "tarkov.dev"
     tasks_refresh_hours: int = 24
     prices_refresh_minutes: int = 15
     route_length: int = 10

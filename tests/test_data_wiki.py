@@ -113,33 +113,59 @@ def test_link_quests_levels_and_alternatives():
     assert tasks["Collector"].min_level == 40 and tasks["Debut"].min_level == 1
 
 
-def test_fallback_excludes_events_arena_historical():
-    def page(i, title, text, cats=()):
-        return {"pageid": i, "title": title, "categories": [{"title": f"Category:{c}"} for c in cats],
-                "revisions": [{"slots": {"main": {"content": text}}}]}
-    arena = DEBUT.replace("[[Prapor]]", "[[Ref]]")
-    pages = [page(1, "Debut", DEBUT, ["Quests"]), page(2, "Old", CHECKING, ["Quests", "Historical content"]),
-             page(3, "Ev", CHECKING, ["Event content"]), page(4, "Gladiator", arena),
-             page(5, "Arena2", DEBUT.replace("[[Customs]]", "[[Arena]]"))]
-    c = httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(200, json={"query": {"pages": pages}})))
-    assert [t.id for t in wiki.wiki_fallback_tasks(client=c, throttle=False)] == ["wiki:debut"]
+OVERVIEW = (FX / "wiki_quests_overview.txt").read_text(encoding="utf-8")
+COLLECTOR_FULL = (FX / "wiki_collector_full.txt").read_text(encoding="utf-8")
+BGCHECK = (FX / "wiki_background_check.txt").read_text(encoding="utf-8")
 
 
-def test_wiki_fallback_tasks_links_graph():
-    def page(i, title, text):
-        return {"pageid": i, "title": title, "revisions": [{"slots": {"main": {"content": text}}}]}
+def test_quests_overview_rows():
+    rows = wiki.parse_quests_overview(OVERVIEW)
+    assert [(r.name, r.trader, r.order) for r in rows] == [
+        ("Debut", "prapor", 0), ("Luxurious Life", "prapor", 1), ("Background Check", "prapor", 2),
+        ("Shooting Cans", "prapor", 3), ("Collector", "fence", 4), ("Chemical - Part 3", "fence", 5),
+        ("Gladiator Life - Part 1", "ref", 6)]
+    assert "Eliminate 5" in rows[0].objectives and "Not a quest" not in OVERVIEW.split("==Operational")[0]
 
-    calls = []
 
+def test_item_link_extraction():
+    task, _, _ = wiki.parse_quest_page("Background Check", BGCHECK, trader="prapor")
+    watch, key, hand, mark, plant, folder, fir, use_key = task.objectives
+    assert watch.quest_item.id == "wiki-item:bronze-pocket-watch-on-a-chain" and watch.maps == ["customs"]
+    assert key.optional and key.required_keys[0][0].id == "wiki-item:machinery-key"
+    assert hand.type == "giveItem" and hand.items[0].name == "Bronze pocket watch on a chain"
+    assert mark.marker_item.name == "MS2000 Marker"
+    assert plant.type == "plantItem" and plant.items[0].id == "wiki-item:wi-fi-camera"
+    assert folder.quest_item.name == "Secure Folder 0022"
+    assert fir.count == 3 and fir.found_in_raid and fir.items[0].name == "Salewa first aid kit"
+    assert use_key.required_keys == [[wiki.wiki_item_ref("Dorm room 114 key")]]
+
+
+def _mock_wiki(pages: dict[str, str]):
     def handler(req: httpx.Request):
-        calls.append(dict(req.url.params))
-        if "gcmcontinue" not in req.url.params:
-            return httpx.Response(200, json={"continue": {"gcmcontinue": "x", "continue": "gcmcontinue||"},
-                                             "query": {"pages": [page(1, "Debut", DEBUT)]}})
-        return httpx.Response(200, json={"query": {"pages": [page(2, "Checking", CHECKING), page(3, "Quests", "no infobox")]}})
+        q = req.url.params
+        if q["action"] == "parse":
+            return httpx.Response(200, json={"parse": {"title": "Quests", "wikitext": {"*": OVERVIEW}}})
+        titles = q["titles"].split("|")
+        out = [{"title": t, "revisions": [{"slots": {"main": {"content": pages[t]}}}]} if t in pages
+               else {"title": t, "missing": True} for t in titles]
+        return httpx.Response(200, json={"query": {"pages": out}})
+    return httpx.Client(transport=httpx.MockTransport(handler))
 
-    c = httpx.Client(transport=httpx.MockTransport(handler))
-    tasks = {t.id: t for t in wiki.wiki_fallback_tasks(client=c, throttle=False)}
-    assert set(tasks) == {"wiki:debut", "wiki:checking"} and len(calls) == 2
-    assert [r.task_id for r in tasks["wiki:checking"].prereqs] == ["wiki:debut"]
-    assert tasks["wiki:debut"].prereqs == []
+
+def test_wiki_quests_graph_kappa_and_fallback_rows():
+    pages = {"Collector": COLLECTOR_FULL, "Debut": DEBUT, "Background Check": BGCHECK}
+    tasks, infos = wiki.wiki_quests(client=_mock_wiki(pages), throttle=False)
+    by = {t.name: t for t in tasks}
+    assert [t.name for t in tasks] == ["Debut", "Luxurious Life", "Background Check", "Shooting Cans",
+                                       "Collector", "Chemical - Part 3"]  # Ref/Arena dropped, order kept
+    assert wiki.wiki_quest_list(client=_mock_wiki(pages), throttle=False)[0] == ("Debut", "prapor", 0)
+    col = by["Collector"]
+    assert col.min_level == 40 and col.trader == "fence"
+    assert {p.task_id for p in col.prereqs} == {"wiki:chemical-part-3", "wiki:debut"}
+    assert by["Debut"].kappa_required and by["Chemical - Part 3"].kappa_required and col.kappa_required
+    assert not by["Luxurious Life"].kappa_required and not any(t.lightkeeper_required for t in tasks)
+    # page missing -> built from the overview row (objective bullets, no guide)
+    lux = by["Luxurious Life"]
+    assert lux.id not in infos and [o.type for o in lux.objectives] == ["visit", "findQuestItem", "giveItem"]
+    assert lux.objectives[2].items[0].name == "Bottle of Le Jean wine"
+    assert "Collect things." in infos["wiki:collector"].guide
