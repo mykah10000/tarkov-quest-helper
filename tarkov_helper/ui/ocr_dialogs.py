@@ -221,3 +221,181 @@ class OcrConfirmDialog(QDialog):
             if chk.isChecked():
                 out.append(type(m)(**{**m.__dict__, "current": spin.value()}))
         return out
+
+
+# --------------------------------------------------------------------------- #
+# Traders screen confirmation
+# --------------------------------------------------------------------------- #
+def qimage_to_array(img: QImage) -> np.ndarray:
+    """QImage -> contiguous BGR uint8 array (same channel order as capture_screen)."""
+    q = img.convertToFormat(QImage.Format.Format_RGB888)
+    w, h, bpl = q.width(), q.height(), q.bytesPerLine()
+    buf = np.frombuffer(q.constBits(), np.uint8, count=bpl * h).reshape(h, bpl)
+    rgb = buf[:, : w * 3].reshape(h, w, 3)
+    return np.ascontiguousarray(rgb[:, :, ::-1])
+
+
+class TradersScreenDialog(QDialog):
+    """Confirm what was read from the Traders screen.
+
+    One row each for Level / Roubles / Dollars / Euros and one per trader
+    (loyalty level + locked state). Every value has a checkbox (ticked when
+    the OCR confidence is high enough), the value read (editable) and the
+    value currently saved. ``result_values()`` returns only the ticked items:
+    ``{"level": int, "roubles": int, "dollars": int, "euros": int,
+    "trader_levels": {trader: ll}, "locked": {trader: bool}}``.
+    """
+
+    COLS = ["Item", "Apply", "Read", "Saved now", "Apply", "Read", "Saved now"]
+    MONEY = (("level", "Level", 1, 79), ("roubles", "Roubles", 0, 2_000_000_000),
+             ("dollars", "Dollars", 0, 2_000_000_000), ("euros", "Euros", 0, 2_000_000_000))
+
+    def __init__(self, read, profile, image: Any = None, parent: QWidget | None = None):
+        super().__init__(parent)
+        from tarkov_helper.tracking.trader_screen import TICK_CONFIDENCE, TRADERS
+        self.setWindowTitle("Confirm Traders screen read")
+        self.read, self.profile = read, profile
+        self._tick = TICK_CONFIDENCE
+        self.checks: dict[str, QCheckBox] = {}
+        self.spins: dict[str, QSpinBox] = {}
+        self.state_combos: dict[str, QComboBox] = {}
+
+        self.table = QTableWidget(0, len(self.COLS))
+        self.table.setHorizontalHeaderLabels(["Item", "Apply", "Read", "Saved now",
+                                              "Apply state", "Read state", "Saved state"])
+        self.table.verticalHeader().setVisible(False)
+
+        for key, label, lo, hi in self.MONEY:
+            value = getattr(read, key)
+            conf = read.confidence.get(key, 0.0)
+            row = self._new_row(label if value is not None else f"{label} (not read)")
+            chk, spin = self._value_cell(row, key, value, lo, hi, getattr(profile, key), conf)
+        for trader in TRADERS:
+            tr = read.traders.get(trader)
+            name = trader.capitalize() + ("" if tr else " (not found)")
+            row = self._new_row(name)
+            ll = tr.ll if tr else None
+            self._value_cell(row, f"ll:{trader}", ll, 1, 4, profile.trader_level(trader),
+                             tr.ll_confidence if tr else 0.0, saved_col=3, chk_col=1, read_col=2)
+            combo = QComboBox()
+            combo.addItems(["Unlocked", "Locked", "(not read)"])
+            unlocked = tr.unlocked if tr else None
+            combo.setCurrentIndex(2 if unlocked is None else (0 if unlocked else 1))
+            chk = QCheckBox()
+            chk.setChecked(unlocked is not None and tr.unlocked_confidence >= self._tick)
+            self.checks[f"lock:{trader}"] = chk
+            self.state_combos[trader] = combo
+            self.table.setCellWidget(row, 4, chk)
+            self.table.setCellWidget(row, 5, combo)
+            self.table.setItem(row, 6, self._ro("Locked" if trader in profile.locked_traders else "Unlocked"))
+        self.table.resizeColumnsToContents()
+
+        self.thumb = QLabel()
+        self.thumb.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
+        if image is not None:
+            self.thumb.setPixmap(self._thumbnail(image, 520))
+        notes = QLabel("\n".join(read.warnings[:6]) or "Untick anything that looks wrong. "
+                       "Values with low OCR confidence start unticked.")
+        notes.setWordWrap(True)
+        notes.setObjectName("dim")
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
+        buttons.button(QDialogButtonBox.StandardButton.Ok).setText("Apply ticked")
+        buttons.accepted.connect(self.accept)
+        buttons.rejected.connect(self.reject)
+
+        left = QVBoxLayout()
+        left.addWidget(self.thumb)
+        left.addWidget(notes)
+        left.addStretch(1)
+        top = QHBoxLayout()
+        top.addLayout(left)
+        top.addWidget(self.table, 1)
+        lay = QVBoxLayout(self)
+        lay.addLayout(top)
+        lay.addWidget(buttons)
+        self.resize(1240, 720)
+
+    # ------------------------------------------------------------- building
+    @staticmethod
+    def _ro(text: str) -> QTableWidgetItem:
+        it = QTableWidgetItem(text)
+        it.setFlags(Qt.ItemFlag.ItemIsEnabled)
+        return it
+
+    def _new_row(self, label: str) -> int:
+        row = self.table.rowCount()
+        self.table.insertRow(row)
+        self.table.setItem(row, 0, self._ro(label))
+        return row
+
+    def _value_cell(self, row: int, key: str, value, lo: int, hi: int, saved, conf: float,
+                    saved_col: int = 3, chk_col: int = 1, read_col: int = 2):
+        chk = QCheckBox()
+        chk.setChecked(value is not None and conf >= self._tick)
+        spin = QSpinBox()
+        spin.setRange(lo, hi)
+        spin.setGroupSeparatorShown(True)
+        spin.setValue(int(value if value is not None else saved))
+        self.checks[key] = chk
+        self.spins[key] = spin
+        self.table.setCellWidget(row, chk_col, chk)
+        self.table.setCellWidget(row, read_col, spin)
+        self.table.setItem(row, saved_col, self._ro(f"{int(saved):,}"))
+        if value is None:
+            spin.setEnabled(False)
+        return chk, spin
+
+    def _thumbnail(self, image: Any, width: int) -> QPixmap:
+        qi = to_qimage(image)
+        scale = width / max(1, qi.width())
+        pm = QPixmap.fromImage(qi).scaled(width, max(1, int(qi.height() * scale)),
+                                          Qt.AspectRatioMode.IgnoreAspectRatio,
+                                          Qt.TransformationMode.SmoothTransformation)
+        p = QPainter(pm)
+        def draw(box, color: str):
+            if not box:
+                return
+            p.setPen(QPen(QColor(color), 2))
+            p.drawRect(QRect(int(box[0] * scale), int(box[1] * scale),
+                             int((box[2] - box[0]) * scale), int((box[3] - box[1]) * scale)))
+        for key, box in self.read.boxes.items():
+            draw(box, "#50ff50" if self.read.confidence.get(key, 0) >= self._tick else "#ffb040")
+        for tr in self.read.traders.values():
+            draw(tr.box, "#50a0ff")
+            for kind, box in tr.boxes.items():
+                conf = {"ll": tr.ll_confidence, "unlocked": tr.unlocked_confidence,
+                        "standing": tr.standing_confidence}.get(kind, 0)
+                draw(box, "#50ff50" if conf >= self._tick else "#ffb040")
+        p.end()
+        return pm
+
+    # --------------------------------------------------------------- result
+    def result_values(self) -> dict:
+        out: dict = {"trader_levels": {}, "locked": {}}
+        for key, *_ in self.MONEY:
+            if self.checks[key].isChecked():
+                out[key] = self.spins[key].value()
+        for trader in self.read.traders.keys() | set(self.state_combos):
+            if (c := self.checks.get(f"ll:{trader}")) is not None and c.isChecked():
+                out["trader_levels"][trader] = self.spins[f"ll:{trader}"].value()
+            c = self.checks.get(f"lock:{trader}")
+            idx = self.state_combos[trader].currentIndex() if trader in self.state_combos else 2
+            if c is not None and c.isChecked() and idx in (0, 1):
+                out["locked"][trader] = idx == 1
+        return out
+
+
+def apply_traders_read(state, values: dict) -> None:
+    """Write confirmed Traders-screen values into the profile (saves + replans)."""
+    fields: dict = {k: values[k] for k in ("level", "roubles", "dollars", "euros") if k in values}
+    if values.get("trader_levels"):
+        levels = dict(state.profile.trader_levels)
+        levels.update(values["trader_levels"])
+        fields["trader_levels"] = levels
+    if values.get("locked"):
+        locked = set(state.profile.locked_traders)
+        for trader, is_locked in values["locked"].items():
+            (locked.add if is_locked else locked.discard)(trader)
+        fields["locked_traders"] = locked
+    if fields:
+        state.update_profile(**fields)

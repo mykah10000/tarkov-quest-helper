@@ -9,7 +9,8 @@ from PySide6.QtWidgets import (
 
 from tarkov_helper.ui.common import RefreshMixin
 
-TRADERS = ["prapor", "therapist", "fence", "skier", "peacekeeper", "mechanic", "ragman", "jaeger", "ref"]
+TRADERS = ["prapor", "therapist", "fence", "skier", "peacekeeper", "mechanic", "ragman", "jaeger", "ref",
+           "lightkeeper"]
 
 
 class ProfileTab(QWidget, RefreshMixin):
@@ -25,27 +26,52 @@ class ProfileTab(QWidget, RefreshMixin):
         self.roubles.setSingleStep(10_000)
         self.roubles.setGroupSeparatorShown(True)
         self.roubles.setSuffix(" ₽")
+        self.dollars = QSpinBox()
+        self.dollars.setRange(0, 2_000_000_000)
+        self.dollars.setGroupSeparatorShown(True)
+        self.dollars.setSuffix(" $")
+        self.euros = QSpinBox()
+        self.euros.setRange(0, 2_000_000_000)
+        self.euros.setGroupSeparatorShown(True)
+        self.euros.setSuffix(" €")
+        self.locked_label = QLabel("")
+        self.locked_label.setObjectName("dim")
+        self.locked_label.setWordWrap(True)
         self.traders: dict[str, QSpinBox] = {}
         form = QFormLayout()
         form.addRow("PMC level", self.level)
         form.addRow("Roubles", self.roubles)
+        form.addRow("Dollars", self.dollars)
+        form.addRow("Euros", self.euros)
         for t in TRADERS:
             sp = QSpinBox()
             sp.setRange(1, 4)
             self.traders[t] = sp
             form.addRow(f"{t.capitalize()} loyalty level", sp)
+        form.addRow("Locked traders", self.locked_label)
         box = QGroupBox("Player")
         box.setLayout(form)
 
         self.apply_btn = QPushButton("Save profile")
         self.apply_btn.setObjectName("primary")
-        self.ocr_profile_btn = QPushButton("Read level/roubles from screen")
+        self.ocr_profile_btn = QPushButton("Read Traders screen")
+        self.ocr_file_btn = QPushButton("From image file…")
+        self.ocr_clip_btn = QPushButton("From clipboard")
+        self.ocr_calibrated_btn = QPushButton("Read calibrated regions")
         self.ocr_trader_btn = QPushButton("Read trader Tasks screen")
         self.ocr_cal_btn = QPushButton("Calibrate OCR regions")
         ocr = QVBoxLayout()
         ocr.addWidget(self.apply_btn)
         ocr.addSpacing(10)
+        hint = QLabel("Open the Traders screen in game (the one with all trader portraits), "
+                      "then press Ctrl+Shift+P.")
+        hint.setObjectName("dim")
+        hint.setWordWrap(True)
+        ocr.addWidget(hint)
         ocr.addWidget(self.ocr_profile_btn)
+        ocr.addWidget(self.ocr_file_btn)
+        ocr.addWidget(self.ocr_clip_btn)
+        ocr.addWidget(self.ocr_calibrated_btn)
         ocr.addWidget(self.ocr_trader_btn)
         ocr.addWidget(self.ocr_cal_btn)
         note = QLabel("OCR reads a screenshot of your own screen only. It never touches the game.")
@@ -81,12 +107,26 @@ class ProfileTab(QWidget, RefreshMixin):
         self.add_key_btn.clicked.connect(self.add_key)
         self.remove_key_btn.clicked.connect(self.remove_selected_keys)
         self.ocr_profile_btn.clicked.connect(lambda: state.request("ocr_profile"))
+        self.ocr_file_btn.clicked.connect(lambda: self._hook("ocr_traders_file"))
+        self.ocr_clip_btn.clicked.connect(lambda: self._hook("ocr_traders_clipboard"))
+        self.ocr_calibrated_btn.clicked.connect(lambda: self._hook("ocr_profile_calibrated"))
         self.ocr_trader_btn.clicked.connect(lambda: state.request("ocr_trader"))
         self.ocr_cal_btn.clicked.connect(lambda: state.request("ocr_calibrate"))
         state.data_changed.connect(self.schedule_refresh)
         state.progress_changed.connect(self.schedule_refresh)
         self._key_count = -1
         self.refresh()
+
+    def _hook(self, name: str) -> None:
+        """Call an OCR hook the integration layer registered in state.hooks."""
+        fn = self.state.hooks.get(name)
+        if fn is None:
+            self.state.message.emit(f"No handler is connected for '{name}' yet")
+            return
+        try:
+            fn()
+        except Exception as exc:  # noqa: BLE001
+            self.state.message.emit(f"{name} failed: {exc}")
 
     def _key_items(self):
         return sorted((i for i in self.state.snapshot.items if "keys" in i.types), key=lambda i: i.name)
@@ -95,6 +135,9 @@ class ProfileTab(QWidget, RefreshMixin):
         p = self.state.profile
         self.level.setValue(p.level)
         self.roubles.setValue(p.roubles)
+        self.dollars.setValue(p.dollars)
+        self.euros.setValue(p.euros)
+        self.locked_label.setText(", ".join(t.capitalize() for t in sorted(p.locked_traders)) or "none known")
         for t, sp in self.traders.items():
             sp.setValue(p.trader_level(t))
         keys = self._key_items()
@@ -119,6 +162,7 @@ class ProfileTab(QWidget, RefreshMixin):
         levels = dict(self.state.profile.trader_levels)
         levels.update({t: sp.value() for t, sp in self.traders.items()})
         self.state.update_profile(level=self.level.value(), roubles=self.roubles.value(),
+                                  dollars=self.dollars.value(), euros=self.euros.value(),
                                   trader_levels=levels)
 
     def add_key(self) -> None:

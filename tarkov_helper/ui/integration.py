@@ -45,7 +45,10 @@ class Services:
         s = self.state.hooks
         s["sync_now"] = lambda: self.sync_now(force=True)
         s["detect_log_root"] = self._detect
-        s["ocr_profile"] = self.ocr_profile
+        s["ocr_profile"] = self.ocr_traders_screen        # Ctrl+Shift+P / "Read from screen"
+        s["ocr_profile_calibrated"] = self.ocr_profile    # old per-region reader (fallback)
+        s["ocr_traders_file"] = self.ocr_traders_file
+        s["ocr_traders_clipboard"] = self.ocr_traders_clipboard
         s["ocr_trader"] = self.ocr_trader
         s["ocr_calibrate"] = self.ocr_calibrate
         self.state.settings_changed.connect(self._restart_watcher)
@@ -190,7 +193,61 @@ class Services:
         self.state.save_settings()
         self.state.message.emit(f"Saved OCR regions: {', '.join(sorted(regions))}")
 
+    # ---- Traders screen: one read for level, money and every trader's LL/lock
+    def ocr_traders_screen(self) -> None:
+        """Capture the GAME screen (raid card hidden) and read the Traders screen."""
+        self._read_traders_image(self._grab_busy())
+
+    def ocr_traders_file(self, path: str | None = None) -> None:
+        from PySide6.QtGui import QImage
+        from PySide6.QtWidgets import QFileDialog
+        if path is None:
+            path, _ = QFileDialog.getOpenFileName(
+                self.ctx.window, "Read the Traders screen from an image", str(_screenshots_dir()),
+                "Images (*.png *.jpg *.jpeg *.bmp)")
+        if not path:
+            return
+        img = QImage(path)
+        if img.isNull():
+            self.state.message.emit(f"Could not open image: {path}")
+            return
+        self._read_traders_image(_qimage_array(img))
+
+    def ocr_traders_clipboard(self) -> None:
+        img = QGuiApplication.clipboard().image()
+        if img.isNull():
+            self.state.message.emit("The clipboard has no image. Take a screenshot "
+                                    "(Win+Shift+S or PrtScn) of the Traders screen first.")
+            return
+        self._read_traders_image(_qimage_array(img))
+
+    def _grab_busy(self):
+        QGuiApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
+        try:
+            return self._grab()
+        finally:
+            QGuiApplication.restoreOverrideCursor()
+
+    def _read_traders_image(self, image) -> None:
+        from tarkov_helper.tracking.trader_screen import read_traders_screen
+        from tarkov_helper.ui.ocr_dialogs import TradersScreenDialog, apply_traders_read
+        QGuiApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
+        try:
+            read = read_traders_screen(image)
+        finally:
+            QGuiApplication.restoreOverrideCursor()
+        dlg = TradersScreenDialog(read, self.state.profile, image, parent=self.ctx.window)
+        self._raise(dlg)
+        if dlg.exec() != QDialog.DialogCode.Accepted:
+            return
+        values = dlg.result_values()
+        apply_traders_read(self.state, values)
+        n = len([k for k in ("level", "roubles", "dollars", "euros") if k in values]) \
+            + len(values["trader_levels"]) + len(values["locked"])
+        self.state.message.emit(f"Applied {n} values from the Traders screen")
+
     def ocr_profile(self) -> None:
+        """Old reader: level + roubles from calibrated regions (fallback)."""
         from tarkov_helper.tracking.ocr import read_profile
         from tarkov_helper.ui.ocr_dialogs import OcrConfirmDialog
         regions = self.state.settings.ocr_regions
@@ -245,6 +302,22 @@ class Services:
 
     def _raise(self, dlg: QDialog) -> None:
         dlg.setWindowFlag(Qt.WindowType.WindowStaysOnTopHint, True)
+
+
+def _screenshots_dir() -> Path:
+    """Where the game's own screenshot key saves, if it exists (else Documents)."""
+    from PySide6.QtCore import QStandardPaths
+    docs = Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.DocumentsLocation))
+    for base in (docs, Path.home() / "Documents"):
+        p = base / "Escape From Tarkov" / "Screenshots"
+        if p.is_dir():
+            return p
+    return docs
+
+
+def _qimage_array(img):
+    from tarkov_helper.ui.ocr_dialogs import qimage_to_array
+    return qimage_to_array(img)
 
 
 def QThreadSleep(ms: int) -> None:
