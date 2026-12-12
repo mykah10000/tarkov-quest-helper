@@ -48,7 +48,7 @@ All data (`data\tarkov.db`, `data\settings.json`, cached wiki pictures) lives in
 First run in the GUI:
 1. Open **Profile** and set your level, roubles and trader loyalty levels.
 2. Open **Settings** and check the log folder (it is auto-detected from the registry) and the wipe date.
-3. For OCR: open your character screen in game, click **Calibrate OCR regions**, and drag boxes around your level, your roubles and the trader task list.
+3. Open the **Traders** screen in game (all trader portraits) and press **Ctrl+Shift+P**. The helper reads your level, roubles/dollars/euros, each trader's loyalty level and which traders are still locked, and shows them for you to confirm. It can also read a screenshot file or the clipboard (Profile tab). Quests you have accepted come from the game logs automatically.
 
 ## Data sources
 - **Quests come from the [EFT Fandom wiki](https://escapefromtarkov.fandom.com/wiki/Escape_from_Tarkov_Wiki)** (CC BY-NC-SA).

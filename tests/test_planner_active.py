@@ -93,3 +93,12 @@ def test_mapless_item_objective_is_not_map_work():
     raids = plan_route(_snap(keys, work), Profile(level=10), Progress(started={"k", "w"}), 2,
                        active_only=True)
     assert all(s.task_id != "k" or s.kind != "objective" for r in raids for s in r.steps)
+
+
+def test_locked_trader_quests_are_not_planned_unless_accepted():
+    j = _task("j", "Jaeger quest", trader="jaeger", map_="woods")
+    p = _task("p", "Prapor quest", map_="customs")
+    prof = Profile(level=10, locked_traders={"jaeger"})
+    assert "j" not in _ids(plan_route(_snap(j, p), prof, Progress(), 3))
+    # already accepted (so it can't really be locked): still planned
+    assert "j" in _ids(plan_route(_snap(j, p), prof, Progress(started={"j"}), 3, active_only=True))

@@ -12,7 +12,7 @@ from tarkov_helper.config import Settings
 HOTKEY_LABELS = {
     "toggle_raid_card": "Toggle raid card",
     "toggle_guide": "Toggle quest guide / map",
-    "ocr_profile": "OCR: read level/roubles",
+    "ocr_profile": "Read the Traders screen (level, money, trader LLs)",
     "ocr_trader": "OCR: read trader Tasks screen",
 }
 WIPE_META_KEY = "wipe_date"   # stored in db meta (Settings has no wipe field)

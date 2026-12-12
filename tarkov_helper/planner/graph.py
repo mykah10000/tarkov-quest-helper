@@ -49,6 +49,8 @@ class QuestGraph:
             return "already failed"
         if profile.level < task.min_level:
             return f"needs level {task.min_level}"
+        if task.trader in getattr(profile, "locked_traders", set()):
+            return f"{task.trader.title()} is locked"
         for req in task.prereqs:
             pre = self.tasks.get(req.task_id)
             if pre is None:
