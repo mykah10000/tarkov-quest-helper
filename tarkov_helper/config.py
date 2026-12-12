@@ -24,6 +24,7 @@ class Settings(_Serializable):
         "toggle_raid_card": "Ctrl+Shift+H",
         "ocr_profile": "Ctrl+Shift+P",
         "ocr_trader": "Ctrl+Shift+T",
+        "toggle_guide": "Ctrl+Shift+G",
     })
     ocr_regions: dict[str, list[int]] = field(default_factory=dict)  # name -> [x, y, w, h] in screen px
     ocr_monitor: int = 1                     # legacy; OCR now captures game_screen
@@ -31,6 +32,8 @@ class Settings(_Serializable):
     raid_card_screen: str = ""               # "" = same as game screen
     main_window_screen: str = ""             # "" = a monitor other than the game's, if any
     main_window_geometry: list[int] = field(default_factory=list)
+    guide_geometry: list[int] = field(default_factory=list)   # [] = right half of the game screen
+    guide_opacity: float = 0.95
     minimize_to_tray: bool = False           # closing the window hides it instead of quitting
     raid_card_geometry: list[int] = field(default_factory=list)   # [] = top-left of the raid card screen
     raid_card_click_through: bool = False
@@ -52,9 +55,11 @@ def load_settings(path: Path = DEFAULT_SETTINGS_PATH) -> Settings:
     if not isinstance(data, dict):
         return Settings()
     try:
-        return Settings.from_dict(data)
+        settings = Settings.from_dict(data)
     except (TypeError, ValueError, AttributeError):
         return Settings()
+    settings.hotkeys = {**Settings().hotkeys, **(settings.hotkeys or {})}   # new hotkeys get defaults
+    return settings
 
 
 def save_settings(settings: Settings, path: Path = DEFAULT_SETTINGS_PATH) -> None:
