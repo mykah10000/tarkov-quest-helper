@@ -111,14 +111,39 @@ class OcrEngine:
             self._engine = RapidOCR()
         return self._engine
 
-    def read_lines(self, image: np.ndarray) -> list[OcrLine]:
-        out = self._get()(image)
+    # RapidOCR keeps detector thresholds between calls, so every call states them.
+    DEFAULT_PARAMS = {"box_thresh": 0.5, "unclip_ratio": 1.6, "text_score": 0.5}
+    RELAXED_PARAMS = {"box_thresh": 0.2, "unclip_ratio": 2.0, "text_score": 0.3}
+
+    def read_fragments(self, image: np.ndarray, params: dict | None = None) -> list[OcrLine]:
+        """Raw OCR fragments (one per detected text box, NOT merged into rows).
+
+        ``params`` (e.g. ``RELAXED_PARAMS``) tweak RapidOCR's detector; engines
+        that don't accept keyword arguments (test fakes) are called plainly.
+        """
+        engine = self._get()
+        if params is None and getattr(self, "_dirty", False):
+            params = self.DEFAULT_PARAMS
+        called = False
+        out = None
+        if params:
+            try:
+                out = engine(image, **params)
+                called = True
+                self._dirty = params != self.DEFAULT_PARAMS
+            except TypeError:
+                pass
+        if not called:
+            out = engine(image)
         result = out[0] if isinstance(out, tuple) else out
         frags: list[OcrLine] = []
         for item in result or []:
             box, text, score = item[0], item[1], item[2]
             frags.append(OcrLine(str(text), float(score), [[float(p[0]), float(p[1])] for p in box]))
-        return merge_rows(frags, self.row_tolerance)
+        return frags
+
+    def read_lines(self, image: np.ndarray) -> list[OcrLine]:
+        return merge_rows(self.read_fragments(image), self.row_tolerance)
 
 
 _default_engine: OcrEngine | None = None

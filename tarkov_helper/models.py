@@ -260,6 +260,7 @@ class Profile(_Serializable):
     trader_levels: dict[str, int] = field(default_factory=dict)  # trader -> LL (default 1)
     owned_keys: set[str] = field(default_factory=set)            # item ids
     flea_min_level: int = 15
+    locked_traders: set[str] = field(default_factory=set)        # traders the Traders screen showed locked
 
     def trader_level(self, trader: str) -> int:
         return self.trader_levels.get(trader, 1)
